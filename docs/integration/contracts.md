@@ -82,7 +82,7 @@ Endpoint names that templates and other bundles rely on:
 | Endpoint | URL | Owner | Status |
 |---|---|---|---|
 | `auth.login`, `auth.logout` | `/login`, `/logout` (POST) | 2.7 | dev placeholder in place; 2.7 replaces it |
-| `health` | `GET /health` | 4.7 | to do |
+| `health` | `GET /health` | 4.7 | done (`app/health.py`, `tests/test_health.py`) |
 | `bookings.new`, `bookings.create`, `bookings.mine`, `bookings.cancel` | `/bookings/new`, `POST /bookings`, `/bookings`, `POST /bookings/<id>/cancel` | 1.6 | done |
 | `sop_gate.acknowledge` | `POST /acknowledgements` | 1.5 | done |
 | `technician.schedule`, `technician.cancel` | `/technician/schedule`, `POST /technician/bookings/<id>/cancel` | 1.7 | done |
