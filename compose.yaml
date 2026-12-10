@@ -1,0 +1,94 @@
+# =============================================================================
+# BioLab Portal: Docker Compose stack (Bundle 4, task 4.2)
+#
+# On EC2 (from /opt/biolab-portal, with .env filled in):
+#     docker compose up -d --build
+# Locally (named volume instead of the EBS path, dev login, demo data):
+#     docker compose -f compose.yaml -f compose.local.yaml up -d --build
+#
+# Two cooperating services, names fixed by docs/integration/contracts.md §3:
+#   app  Flask + gunicorn, built from ./Dockerfile, published on host port 80
+#   db   PostgreSQL 16, NOT published: reachable only as db:5432 inside Compose
+# =============================================================================
+
+name: biolab-portal
+
+# Shared settings: restart policy and bounded logs (so container logs can't
+# fill the 8 GB root disk over a long demo week).
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *common
+    image: postgres:16-alpine
+    environment:
+      # ${VAR:?msg} makes `docker compose up` stop with a clear error if .env is incomplete.
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      # Persistent data on the EBS volume (contracts §2). A SUBDIRECTORY of the
+      # mount point, because the ext4 root holds lost+found and initdb refuses a
+      # non-empty directory (finding F0-3).
+      # create_host_path: false -> if the EBS volume is NOT mounted (e.g. it failed
+      # to attach after a stop/start), pgdata doesn't exist and the db container
+      # refuses to start. With the short "src:dst" syntax Docker would silently
+      # create an empty directory on the root disk and PostgreSQL would start a
+      # brand-new, empty database: data "lost" without any error.
+      - type: bind
+        source: ${PGDATA_DIR:-/mnt/biolab-data/pgdata}
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+      # Schema loads automatically on the FIRST start of an empty data directory only.
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    # No "ports:" on purpose (brief R2): the database is never published to the host.
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  app:
+    <<: *common
+    build: .
+    image: biolab-portal-app:latest
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy      # start only once PostgreSQL accepts connections
+    ports:
+      - "${APP_PORT:-80}:8000"          # host 80 -> gunicorn 8000 (contracts §2)
+    networks:
+      - backend                         # to reach db:5432
+      - frontend                        # to be published, and to reach S3 / instance metadata
+    # Runtime hardening: the image already runs as a non-root user; also make the
+    # container filesystem read-only (gunicorn only needs a scratch /tmp) and
+    # forbid privilege escalation through setuid binaries.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  # internal: true = no route out of this network at all. The database can talk
+  # to the app and nothing else (no outbound internet either).
+  backend:
+    internal: true
+  frontend: {}

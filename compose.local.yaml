@@ -1,0 +1,29 @@
+# =============================================================================
+# Local development override. NEVER use this file on EC2.
+#
+#     docker compose -f compose.yaml -f compose.local.yaml up -d --build
+#     -> http://127.0.0.1:8080  (development login, demo data)
+#
+# What it changes compared with compose.yaml:
+#   * database data in a Docker named volume (there is no EBS disk on a laptop)
+#   * loads db/seed_dev.sql on first start, so there is something to click on
+#   * turns on the password-less development login
+#   * publishes the app on 127.0.0.1:8080 only (not on the whole LAN)
+# Reset local data: docker compose -f compose.yaml -f compose.local.yaml down -v
+# =============================================================================
+
+services:
+  db:
+    volumes:
+      # Same container path as compose.yaml, so this entry REPLACES the bind mount.
+      - pgdata-local:/var/lib/postgresql/data
+      - ./db/seed_dev.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  app:
+    environment:
+      ENABLE_DEV_LOGIN: "1"
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8080}:8000"
+
+volumes:
+  pgdata-local:

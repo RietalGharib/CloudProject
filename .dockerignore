@@ -1,0 +1,47 @@
+# Keep the build context small and secret-free: the Dockerfile only copies
+# requirements.txt, wsgi.py and app/, so everything else stays out.
+
+# Secrets: never send these to the Docker daemon or bake them into a layer
+.env
+.env.*
+*.pem
+*.key
+*.ppk
+.aws/
+credentials
+
+# Version control and tooling
+.git/
+.gitignore
+.gitattributes
+.dockerignore
+.vscode/
+.idea/
+
+# Python build/test leftovers
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local database data (bind mount on EC2, never part of the image)
+pgdata/
+
+# Not needed at runtime
+tests/
+docs/
+report/
+experiments/
+evidence/
+scripts/
+db/
+*.md
+*.docx
+*.png
+*.jpg
+*.svg
+*.log
+compose*.yaml
+Dockerfile
