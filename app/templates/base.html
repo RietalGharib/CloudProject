@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{% endblock %} · BioLab Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true"></span>BioLab Portal
+      </a>
+      {% if g.user %}
+      <nav class="mainnav" aria-label="Main">
+        {% set ep = request.endpoint %}
+        {% if g.user.role == 'student' %}
+          <a href="{{ url_for('bookings.new') }}" {% if ep == 'bookings.new' %}aria-current="page"{% endif %}>Book equipment</a>
+          <a href="{{ url_for('bookings.mine') }}" {% if ep == 'bookings.mine' %}aria-current="page"{% endif %}>My bookings</a>
+        {% else %}
+          <a href="{{ url_for('technician.schedule') }}" {% if ep == 'technician.schedule' %}aria-current="page"{% endif %}>Lab schedule</a>
+          {% if has_endpoint('equipment.index') %}<a href="{{ url_for('equipment.index') }}">Equipment</a>{% endif %}
+        {% endif %}
+        {% if has_endpoint('sops.index') %}<a href="{{ url_for('sops.index') }}">SOPs</a>{% endif %}
+      </nav>
+      <div class="usermenu">
+        <span class="who">{{ g.user.full_name }}<span class="role-tag">{{ g.user.role }}</span></span>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          {{ csrf_field() }}
+          <button type="submit" class="linklike">Sign out</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">Synthetic data only · CSE363 Cloud Computing project</footer>
+</body>
+</html>

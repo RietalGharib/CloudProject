@@ -1,0 +1,16 @@
+{% macro sop_badge(device) -%}
+  {%- if device.sop_state == 'acknowledged' -%}
+    <span class="badge badge-ok">SOP v{{ device.version_number }} acknowledged</span>
+  {%- elif device.sop_state == 'stale' -%}
+    <span class="badge badge-warn">SOP updated to v{{ device.version_number }}: re-confirm</span>
+  {%- elif device.sop_state == 'required' -%}
+    <span class="badge badge-warn">Read SOP v{{ device.version_number }} first</span>
+  {%- else -%}
+    <span class="badge badge-muted">No SOP published</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro status_pill(booking) -%}
+  {%- if booking.status == 'cancelled' -%}<span class="badge badge-muted">Cancelled</span>
+  {%- else -%}<span class="badge badge-ok">Confirmed</span>{%- endif -%}
+{%- endmacro %}

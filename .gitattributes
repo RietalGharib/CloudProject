@@ -1,0 +1,7 @@
+# Keep Unix line endings everywhere: shell scripts, Dockerfile and SQL run on
+# Linux (EC2 and containers), where CRLF breaks them ("bad interpreter: ^M").
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.docx binary
+*.pdf binary

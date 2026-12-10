@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+# Report tooling: scripts/md_to_docx.py and check_decision_records.py --docx
+python-docx==1.2.0

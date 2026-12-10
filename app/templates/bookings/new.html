@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sop_badge %}
+{% block title %}Book equipment{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Book equipment</h1>
+  <p class="lede">Choose a device, check its schedule and reserve a slot. Each device needs an acknowledgement of its current safety procedure (SOP) before you can book it.</p>
+</div>
+
+{% if not selected %}
+  <div class="empty">No devices are open for booking yet.</div>
+{% else %}
+<div class="book-layout">
+  <nav class="device-list" aria-label="Devices">
+    {% for d in devices %}
+      <a class="device-card" href="{{ url_for('bookings.new', equipment=d.id, date=day.isoformat()) }}"
+         {% if d.id == selected.id %}aria-current="true"{% endif %}>
+        <span class="device-name">{{ d.name }}</span>
+        <span class="device-meta">{{ d.category }} · {{ d.location }}</span>
+        {{ sop_badge(d) }}
+      </a>
+    {% endfor %}
+  </nav>
+
+  <section class="panel" aria-labelledby="device-title">
+    <header class="panel-head">
+      <h2 id="device-title">{{ selected.name }}</h2>
+      <p class="muted">{{ selected.category }} · {{ selected.location }} · up to {{ selected.max_booking_minutes }} minutes per booking</p>
+      {% if selected.description %}<p class="device-desc">{{ selected.description }}</p>{% endif %}
+    </header>
+
+    {# ---------------------------------------------------------------- SOP gate #}
+    {% if selected.sop_state == 'none' %}
+      <div class="gate gate-blocked">
+        <h3>Not bookable yet</h3>
+        <p>No safety procedure has been published for this device. A lab technician needs to upload its SOP first.</p>
+      </div>
+    {% elif selected.sop_state == 'acknowledged' %}
+      <div class="gate gate-ok">
+        <span class="gate-icon" aria-hidden="true">✓</span>
+        <p>You acknowledged <strong>SOP version {{ selected.version_number }}</strong> on {{ selected.acknowledged_at|when }}. You can book this device.</p>
+      </div>
+    {% else %}
+      <div class="gate gate-required">
+        <h3>{% if selected.sop_state == 'stale' %}The safety procedure was updated{% else %}Safety acknowledgement needed{% endif %}</h3>
+        {% if selected.sop_state == 'stale' %}
+          <p>This device now uses <strong>SOP version {{ selected.version_number }}</strong>. Your earlier acknowledgement covers an older version, so new bookings need you to confirm this one. Bookings you already have stay valid.</p>
+        {% else %}
+          <p>Read <strong>SOP version {{ selected.version_number }}</strong> before your first booking on this device.</p>
+        {% endif %}
+        <div class="sop-doc">
+          <div>
+            <span class="sop-title">{{ selected.sop_title }}</span>
+            <span class="muted">Version {{ selected.version_number }} · published {{ selected.sop_uploaded_at|day_label }}</span>
+          </div>
+          {% set link = sop_open_url(selected.sop_version_id) %}
+          {% if link %}
+            <a class="button secondary" href="{{ link }}" target="_blank" rel="noopener">Open SOP (PDF)</a>
+          {% else %}
+            <span class="muted small">PDF link appears once SOP storage is connected (tasks 3.6/3.7).</span>
+          {% endif %}
+        </div>
+        <form method="post" action="{{ url_for('sop_gate.acknowledge') }}" class="ack-form">
+          {{ csrf_field() }}
+          <input type="hidden" name="sop_version_id" value="{{ selected.sop_version_id }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <label class="check">
+            <input type="checkbox" name="confirm" value="1" required>
+            <span>I have read and understood version {{ selected.version_number }} of this SOP and will follow it when using the device.</span>
+          </label>
+          <button type="submit" class="button primary">Record acknowledgement</button>
+        </form>
+      </div>
+    {% endif %}
+
+    {# --------------------------------------------------------------- Day picker #}
+    <div class="day-nav">
+      {% if day > today %}
+        <a class="button ghost" href="{{ url_for('bookings.new', equipment=selected.id, date=prev_day.isoformat()) }}">← Previous day</a>
+      {% else %}
+        <span class="button ghost" aria-disabled="true">← Previous day</span>
+      {% endif %}
+      <form method="get" action="{{ url_for('bookings.new') }}" class="day-form">
+        <input type="hidden" name="equipment" value="{{ selected.id }}">
+        <label for="date-pick" class="visually-hidden">Date</label>
+        <input id="date-pick" type="date" name="date" value="{{ day.isoformat() }}" min="{{ today.isoformat() }}" max="{{ max_day.isoformat() }}">
+        <button type="submit" class="button ghost">Go</button>
+      </form>
+      {% if day < max_day %}
+        <a class="button ghost" href="{{ url_for('bookings.new', equipment=selected.id, date=next_day.isoformat()) }}">Next day →</a>
+      {% else %}
+        <span class="button ghost" aria-disabled="true">Next day →</span>
+      {% endif %}
+    </div>
+
+    {# ----------------------------------------------------------------- Timeline #}
+    <h3 class="section-label">{{ day|day_label }}{% if day == today %} · today{% endif %}</h3>
+    {% if windows %}
+      <div class="timeline" role="img" aria-label="Schedule for {{ day|day_label }}">
+        <div class="tl-ticks" aria-hidden="true">
+          {% for t in timeline.ticks %}<span style="left: {{ t.left }}%">{{ t.label }}</span>{% endfor %}
+        </div>
+        <div class="tl-track">
+          {% for t in timeline.ticks %}<span class="tl-grid" style="left: {{ t.left }}%"></span>{% endfor %}
+          {% for w in placed_windows %}<div class="tl-open" style="left: {{ w.left }}%; width: {{ w.width }}%"></div>{% endfor %}
+          {% for b in placed_bookings %}
+            <div class="tl-booking{% if b.mine %} mine{% endif %}" style="left: {{ b.left }}%; width: {{ b.width }}%"
+                 title="{{ 'Your booking' if b.mine else 'Booked' }} {{ b.starts_at|hm }}–{{ b.ends_at|hm }}">
+              <span>{{ b.starts_at|hm }}–{{ b.ends_at|hm }}</span>
+            </div>
+          {% endfor %}
+          {% if now_left is not none %}<div class="tl-now" style="left: {{ now_left }}%"></div>{% endif %}
+        </div>
+      </div>
+      <ul class="legend">
+        <li><span class="key key-open"></span>Open for booking</li>
+        <li><span class="key key-booked"></span>Booked</li>
+        <li><span class="key key-mine"></span>Your booking</li>
+      </ul>
+      <p class="muted small">
+        Open {% for w in windows %}{{ '%02d:%02d'|format(w.opens_at.hour, w.opens_at.minute) }}–{{ '%02d:%02d'|format(w.closes_at.hour, w.closes_at.minute) }}{{ ', ' if not loop.last }}{% endfor %}.
+        {% if day_bookings %}Taken: {% for b in day_bookings %}{{ b.starts_at|hm }}–{{ b.ends_at|hm }}{{ ', ' if not loop.last }}{% endfor %}.{% else %}No bookings yet.{% endif %}
+      </p>
+
+      {# ----------------------------------------------------------- Booking form #}
+      {% set locked = selected.sop_state != 'acknowledged' %}
+      <form method="post" action="{{ url_for('bookings.create') }}" class="booking-form">
+        {{ csrf_field() }}
+        <input type="hidden" name="equipment_id" value="{{ selected.id }}">
+        <input type="hidden" name="date" value="{{ day.isoformat() }}">
+        <fieldset {% if locked %}disabled{% endif %}>
+          <legend>Reserve a slot on {{ day|day_label }}</legend>
+          <div class="field-row">
+            <label>Start
+              <select name="start" required>
+                {% for o in start_options %}
+                  <option value="{{ o.value }}" {% if o.disabled %}disabled{% endif %} {% if o.value == pre_start %}selected{% endif %}>{{ o.value }}{% if o.taken %} (taken){% endif %}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>End
+              <select name="end" required>
+                {% for o in end_options %}
+                  <option value="{{ o.value }}" {% if o.value == pre_end %}selected{% endif %}>{{ o.value }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+          <label><span>Purpose <span class="muted">(optional)</span></span>
+            <textarea name="purpose" rows="2" maxlength="500" placeholder="e.g. PCR run for the BIO-302 practical"></textarea>
+          </label>
+          <button type="submit" class="button primary">Confirm booking</button>
+          {% if locked %}<p class="muted small">Booking unlocks once you have acknowledged the current SOP above.</p>{% endif %}
+        </fieldset>
+      </form>
+    {% else %}
+      <div class="empty">
+        Not open for booking on {{ weekday_name }}s.
+        {% if open_days %}Open days: {{ open_days|join(', ') }}.{% else %}No opening hours have been set for this device yet.{% endif %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

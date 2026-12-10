@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1250" width="1720" height="1250" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+  <title>BioLab Portal: AWS architecture</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f6170"/>
+    </marker>
+    <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5f6b73"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <style>
+      .t  { fill: #16232b; font-size: 13px; }
+      .ts { fill: #3c4a52; font-size: 12px; }
+      .tb { fill: #16232b; font-size: 15px; font-weight: 700; }
+      .th { font-size: 14px; font-weight: 700; }
+      .flow { stroke: #0f6170; stroke-width: 2.4; fill: none; }
+      .admin { stroke: #5f6b73; stroke-width: 2.2; fill: none; stroke-dasharray: 2 0; }
+      .blocked { stroke: #c62828; stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; }
+      .num circle { fill: #0f6170; }
+      .num text { fill: #fff; font-size: 12px; font-weight: 700; text-anchor: middle; }
+      .numg circle { fill: #5f6b73; }
+      .numg text { fill: #fff; font-size: 12px; font-weight: 700; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1720" height="1250" fill="#ffffff"/>
+
+  <!-- ============================================================ AWS cloud -->
+  <rect x="280" y="60" width="1410" height="980" rx="10" fill="#fbfbfc" stroke="#232f3e" stroke-width="2"/>
+  <rect x="280" y="60" width="300" height="30" rx="10" fill="#232f3e"/>
+  <text x="296" y="81" fill="#ffffff" font-size="14" font-weight="700">AWS Cloud · Learner Lab · us-east-1</text>
+
+  <!-- VPC -->
+  <rect x="330" y="110" width="820" height="900" rx="8" fill="#ffffff" stroke="#8c4fff" stroke-width="2"/>
+  <text x="348" y="134" class="th" fill="#6a32d6">VPC  biolab-vpc  ·  10.0.0.0/16</text>
+
+  <!-- AZ -->
+  <rect x="350" y="150" width="780" height="845" rx="8" fill="none" stroke="#147eba" stroke-width="1.6" stroke-dasharray="8 6"/>
+  <text x="1112" y="170" class="ts" fill="#147eba" text-anchor="end" font-weight="600">Availability Zone us-east-1a</text>
+
+  <!-- Public subnet -->
+  <rect x="370" y="186" width="740" height="566" rx="8" fill="#f3f9f1" stroke="#248814" stroke-width="2"/>
+  <text x="388" y="210" class="th" fill="#1d6e10">Public subnet  biolab-public-a  ·  10.0.1.0/24</text>
+  <text x="388" y="230" class="ts">Route table biolab-public-rt:  10.0.0.0/16 → local  ·  0.0.0.0/0 → biolab-igw</text>
+
+  <!-- Security group -->
+  <rect x="390" y="248" width="700" height="490" rx="8" fill="none" stroke="#dd344c" stroke-width="2" stroke-dasharray="9 5"/>
+  <text x="405" y="270" class="th" fill="#b3172e">Security group  biolab-web-sg</text>
+  <text x="405" y="289" class="ts">Inbound: TCP 80 from 0.0.0.0/0  ·  TCP 22 from team IP /32 only  ·  no rule for 5432  ·  Outbound: all</text>
+
+  <!-- EC2 -->
+  <rect x="410" y="304" width="660" height="420" rx="8" fill="#ffffff" stroke="#ed7100" stroke-width="2.4"/>
+  <rect x="410" y="304" width="660" height="46" rx="8" fill="#fff4ea"/>
+  <text x="428" y="324" class="tb">EC2 instance  biolab-ec2</text>
+  <text x="428" y="342" class="ts">t3.small · Amazon Linux 2023 · IMDSv2 · public IPv4 changes after every stop/start</text>
+
+  <!-- Docker Compose -->
+  <rect x="430" y="362" width="620" height="258" rx="8" fill="#f5faff" stroke="#2496ed" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="445" y="383" class="ts" fill="#1a6fb3" font-weight="600">Docker Engine + Compose project · network: backend (bridge)</text>
+
+  <!-- app container -->
+  <rect x="450" y="396" width="580" height="92" rx="7" fill="#ffffff" stroke="#2496ed" stroke-width="2"/>
+  <text x="468" y="420" class="tb">app <tspan class="t" font-weight="400">· Flask + Gunicorn, built from our Dockerfile</tspan></text>
+  <text x="468" y="442" class="ts">Published: host TCP 80 → container 8000 · restart: unless-stopped</text>
+  <text x="468" y="461" class="ts">Health check: GET /health · config from .env (no secrets in the image)</text>
+  <text x="468" y="480" class="ts">Booking rules: device lock + overlap check · SOP acknowledgement gate</text>
+
+  <!-- db container -->
+  <rect x="450" y="526" width="580" height="80" rx="7" fill="#ffffff" stroke="#2496ed" stroke-width="2"/>
+  <text x="468" y="550" class="tb">db <tspan class="t" font-weight="400">· PostgreSQL 16 (official image)</tspan></text>
+  <text x="468" y="571" class="ts">Port 5432 NOT published: reachable only as db:5432 on the Compose network</text>
+  <text x="468" y="590" class="ts">Health check: pg_isready · PGDATA on the EBS bind mount · exclusion constraint</text>
+
+  <!-- disks inside EC2 -->
+  <rect x="440" y="636" width="290" height="70" rx="6" fill="#f6f7f8" stroke="#9aa6ad"/>
+  <text x="456" y="660" class="t" font-weight="600">Root volume (EBS gp3, 8 GiB)</text>
+  <text x="456" y="680" class="ts">Operating system, Docker engine</text>
+  <text x="456" y="697" class="ts">and pulled images</text>
+  <rect x="750" y="636" width="300" height="70" rx="6" fill="#f2f8e8" stroke="#7aa116" stroke-width="1.6"/>
+  <text x="766" y="660" class="t" font-weight="600">/mnt/biolab-data</text>
+  <text x="766" y="680" class="ts">ext4 · mounted by UUID (fstab, nofail)</text>
+  <text x="766" y="697" class="ts">pgdata/ → db:/var/lib/postgresql/data</text>
+
+  <!-- Private subnet -->
+  <rect x="370" y="772" width="740" height="206" rx="8" fill="#eef5fb" stroke="#147eba" stroke-width="2"/>
+  <text x="388" y="796" class="th" fill="#0f5f94">Private subnet  biolab-private-a  ·  10.0.2.0/24</text>
+  <text x="388" y="816" class="ts">Route table biolab-private-rt:  10.0.0.0/16 → local only (no route to the internet gateway)</text>
+  <rect x="390" y="832" width="700" height="128" rx="6" fill="#ffffff" stroke="#7fb2d6" stroke-dasharray="6 4"/>
+  <text x="408" y="858" class="t" font-weight="600">Reserved internal tier (empty in the core MVP)</text>
+  <text x="408" y="880" class="ts">Created and documented so internal resources have a place with no internet path.</text>
+  <text x="408" y="899" class="ts">No NAT gateway: nothing here needs to download packages in the core design.</text>
+  <text x="408" y="922" class="ts">Optional bonus: database on a 2nd EC2 here, no public IP, inbound 5432 only</text>
+  <text x="408" y="940" class="ts">from biolab-web-sg; images delivered through S3 via a gateway VPC endpoint.</text>
+
+  <!-- Internet gateway -->
+  <rect x="300" y="415" width="60" height="70" rx="8" fill="#ffffff" stroke="#8c4fff" stroke-width="2.4"/>
+  <text x="330" y="446" text-anchor="middle" font-size="13" font-weight="700" fill="#6a32d6">IGW</text>
+  <text x="330" y="464" text-anchor="middle" font-size="10.5" fill="#3c4a52">biolab-igw</text>
+
+  <!-- ============================================================ regional services -->
+  <text x="1190" y="134" class="th" fill="#232f3e">Regional services (outside the VPC)</text>
+
+  <!-- IAM -->
+  <rect x="1190" y="150" width="460" height="160" rx="8" fill="#fff6f7" stroke="#dd344c" stroke-width="2"/>
+  <text x="1208" y="176" class="tb">IAM · LabInstanceProfile → LabRole</text>
+  <text x="1208" y="199" class="ts">Pre-provisioned by the Learner Lab (creating roles is blocked),</text>
+  <text x="1208" y="217" class="ts">attached to biolab-ec2 as its instance profile.</text>
+  <text x="1208" y="240" class="ts">The app gets temporary, auto-rotated credentials from IMDSv2.</text>
+  <text x="1208" y="258" class="ts">No access keys in code, images, .env or Git.</text>
+  <text x="1208" y="281" class="ts">Denied-action test: aws iam create-user → AccessDenied</text>
+
+  <!-- S3 -->
+  <rect x="1190" y="350" width="460" height="168" rx="8" fill="#f4f9ec" stroke="#7aa116" stroke-width="2"/>
+  <text x="1208" y="376" class="tb">Amazon S3 · bucket biolab-sops-&lt;suffix&gt;</text>
+  <text x="1208" y="399" class="ts">Block Public Access: ON (all four settings)</text>
+  <text x="1208" y="418" class="ts">Versioning: ON, so every SOP upload is kept</text>
+  <text x="1208" y="437" class="ts">One key per device: sops/equipment-&lt;id&gt;/sop.pdf</text>
+  <text x="1208" y="456" class="ts">Database stores each upload's S3 VersionId</text>
+  <text x="1208" y="479" class="ts">Reads: presigned GET URLs that expire after 300 s</text>
+  <text x="1208" y="498" class="ts">Writes: only the app, through LabRole</text>
+
+  <!-- EBS data volume -->
+  <rect x="1190" y="586" width="460" height="150" rx="8" fill="#f4f9ec" stroke="#7aa116" stroke-width="2"/>
+  <text x="1208" y="612" class="tb">Amazon EBS · data volume biolab-data</text>
+  <text x="1208" y="635" class="ts">gp3 · 10 GiB · us-east-1a (must match the instance's AZ)</text>
+  <text x="1208" y="654" class="ts">Separate from the root volume, so it survives container</text>
+  <text x="1208" y="672" class="ts">recreation, instance stop/start and even instance replacement.</text>
+  <text x="1208" y="695" class="ts">Holds the PostgreSQL data directory (pgdata/).</text>
+
+  <!-- Snapshot -->
+  <rect x="1190" y="782" width="460" height="110" rx="8" fill="#ffffff" stroke="#7aa116" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="1208" y="808" class="tb">EBS snapshot biolab-data-&lt;date&gt;</text>
+  <text x="1208" y="831" class="ts">Point-in-time backup stored by AWS in the Region.</text>
+  <text x="1208" y="850" class="ts">Recovery test: restore to a new volume, attach, mount,</text>
+  <text x="1208" y="869" class="ts">check that a known record is there.</text>
+
+  <!-- Monitoring -->
+  <rect x="1190" y="920" width="460" height="92" rx="8" fill="#ffffff" stroke="#9aa6ad"/>
+  <text x="1208" y="945" class="t" font-weight="700">Monitoring</text>
+  <text x="1208" y="966" class="ts">EC2 status checks · CloudWatch basic metrics (if the lab allows)</text>
+  <text x="1208" y="985" class="ts">docker compose ps · docker stats · docker compose logs</text>
+
+  <!-- ============================================================ people -->
+  <rect x="30" y="395" width="220" height="110" rx="10" fill="#ffffff" stroke="#16232b" stroke-width="2"/>
+  <text x="140" y="426" text-anchor="middle" class="tb">Students &amp; technicians</text>
+  <text x="140" y="448" text-anchor="middle" class="ts">Web browser</text>
+  <text x="140" y="467" text-anchor="middle" class="ts">http://&lt;EC2 public IP&gt;/</text>
+  <text x="140" y="486" text-anchor="middle" class="ts">synthetic accounts only</text>
+
+  <rect x="30" y="246" width="220" height="104" rx="10" fill="#fff5f5" stroke="#c62828" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="140" y="274" text-anchor="middle" class="t" font-weight="700">Any other internet host</text>
+  <text x="140" y="297" text-anchor="middle" class="ts" fill="#a11d1d">✕ TCP 5432 to the database</text>
+  <text x="140" y="316" text-anchor="middle" class="ts" fill="#a11d1d">✕ TCP 22 from a non-team IP</text>
+  <text x="140" y="335" text-anchor="middle" class="ts" fill="#a11d1d">both refused at the security group</text>
+
+  <rect x="30" y="820" width="220" height="120" rx="10" fill="#ffffff" stroke="#5f6b73" stroke-width="2"/>
+  <text x="140" y="850" text-anchor="middle" class="tb">Team admin laptop</text>
+  <text x="140" y="872" text-anchor="middle" class="ts">SSH key (.pem, never in Git)</text>
+  <text x="140" y="891" text-anchor="middle" class="ts">AWS CLI with temporary</text>
+  <text x="140" y="910" text-anchor="middle" class="ts">Learner Lab credentials</text>
+
+  <!-- ============================================================ flows -->
+  <!-- 1: browser -> IGW -> SG :80 -> app -->
+  <path class="flow" d="M250,450 L298,450" marker-end="url(#arrow)"/>
+  <path class="flow" d="M362,450 L448,450" marker-end="url(#arrow)"/>
+  <g class="num"><circle cx="274" cy="450" r="11"/><text x="274" y="454">1</text></g>
+
+  <!-- 2: app -> db over Compose network -->
+  <path class="flow" d="M740,488 L740,524" marker-end="url(#arrow)"/>
+  <g class="num"><circle cx="762" cy="506" r="11"/><text x="762" y="510">2</text></g>
+
+  <!-- 3: db -> EBS mount -> EBS volume -->
+  <path class="flow" d="M900,606 L900,634" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1050,671 L1188,671" marker-end="url(#arrow)"/>
+  <g class="num"><circle cx="1120" cy="671" r="11"/><text x="1120" y="675">3</text></g>
+
+  <!-- 4: app -> S3 API -->
+  <path class="flow" d="M1030,430 L1188,430" marker-end="url(#arrow)"/>
+  <g class="num"><circle cx="1120" cy="430" r="11"/><text x="1120" y="434">4</text></g>
+
+  <!-- 5: browser -> S3 presigned GET (directly, not through EC2) -->
+  <path class="flow" d="M30,430 L14,430 L14,30 L1705,30 L1705,470 L1652,470" marker-end="url(#arrow)"/>
+  <g class="num"><circle cx="700" cy="30" r="11"/><text x="700" y="34">5</text></g>
+  <text x="718" y="24" class="ts" fill="#0f6170" font-weight="600">SOP PDF download: browser → S3 directly with a presigned URL (expires after 300 s)</text>
+
+  <!-- IAM role attached to EC2 -->
+  <path d="M1190,330 L1072,330" stroke="#dd344c" stroke-width="2" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+
+  <!-- 6: admin SSH via IGW, team IP only -->
+  <path class="admin" d="M250,860 L315,860 L315,487" marker-end="url(#arrow-grey)"/>
+  <g class="numg"><circle cx="315" cy="640" r="11"/><text x="315" y="644">6</text></g>
+
+  <!-- 7: AWS CLI -> AWS APIs -->
+  <path class="admin" d="M140,940 L140,1070 L1705,1070 L1705,840 L1652,840" marker-end="url(#arrow-grey)"/>
+  <g class="numg"><circle cx="700" cy="1070" r="11"/><text x="700" y="1074">7</text></g>
+  <text x="718" y="1064" class="ts" fill="#3c4a52" font-weight="600">AWS CLI → EC2, EBS and S3 APIs (describe-instances, create-snapshot, list-object-versions …)</text>
+
+  <!-- 8: snapshot -->
+  <path class="flow" d="M1420,736 L1420,780" marker-end="url(#arrow)"/>
+  <g class="num"><circle cx="1442" cy="758" r="11"/><text x="1442" y="762">8</text></g>
+
+  <!-- blocked paths -->
+  <path class="blocked" d="M250,300 L386,300" marker-end="url(#arrow-red)"/>
+  <g transform="translate(392,300)">
+    <circle r="11" fill="#ffffff" stroke="#c62828" stroke-width="2"/>
+    <path d="M-5,-5 L5,5 M5,-5 L-5,5" stroke="#c62828" stroke-width="2.4"/>
+  </g>
+
+  <!-- ============================================================ key -->
+  <line x1="30" y1="1100" x2="1690" y2="1100" stroke="#d9e1e4"/>
+  <text x="30" y="1126" class="th" fill="#16232b">Data flows</text>
+  <g class="ts">
+    <text x="30" y="1150"><tspan font-weight="700" fill="#0f6170">1</tspan>  Browser → internet gateway → security group (TCP 80) → app container (Gunicorn on 8000)</text>
+    <text x="30" y="1170"><tspan font-weight="700" fill="#0f6170">2</tspan>  app → db over the Compose network (db:5432); the port is never published on the host</text>
+    <text x="30" y="1190"><tspan font-weight="700" fill="#0f6170">3</tspan>  PostgreSQL writes its files to the EBS data volume through a bind mount</text>
+    <text x="30" y="1210"><tspan font-weight="700" fill="#0f6170">4</tspan>  app → S3 API over HTTPS with LabRole credentials (upload SOP version, sign download URL)</text>
+    <text x="870" y="1150"><tspan font-weight="700" fill="#0f6170">5</tspan>  Browser fetches the SOP PDF straight from S3 with a short-lived presigned URL</text>
+    <text x="870" y="1170"><tspan font-weight="700" fill="#5f6b73">6</tspan>  Admin SSH (TCP 22), allowed only from the team's IP address</text>
+    <text x="870" y="1190"><tspan font-weight="700" fill="#5f6b73">7</tspan>  AWS CLI from the admin laptop with temporary credentials (scripts in the repository)</text>
+    <text x="870" y="1210"><tspan font-weight="700" fill="#0f6170">8</tspan>  EBS snapshot of the data volume; restore to a new volume to prove recovery</text>
+    <text x="30" y="1236"><tspan font-weight="700" fill="#c62828">✕</tspan>  Blocked and tested: TCP 5432 from the internet (no security-group rule and port not published); TCP 22 from any non-team IP</text>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<div class="page-head page-head-row">
+  <div>
+    <h1>My bookings</h1>
+    <p class="lede">Upcoming reservations can be cancelled until they start.</p>
+  </div>
+  <a class="button primary" href="{{ url_for('bookings.new') }}">New booking</a>
+</div>
+
+<section class="panel">
+  <h2 class="section-title">Upcoming</h2>
+  {% if upcoming %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Device</th><th>Date</th><th>Time</th><th>SOP</th><th>Purpose</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for b in upcoming %}
+        <tr {% if b.id == highlight %}class="highlight"{% endif %}>
+          <td><strong>{{ b.equipment_name }}</strong><br><span class="muted small">{{ b.location }}</span></td>
+          <td>{{ b.starts_at|day_label }}</td>
+          <td class="nowrap">{{ b.starts_at|hm }}–{{ b.ends_at|hm }}</td>
+          <td>v{{ b.sop_version_number }}</td>
+          <td>{{ b.purpose or '—' }}</td>
+          <td class="actions">
+            <form method="post" action="{{ url_for('bookings.cancel', booking_id=b.id) }}">
+              {{ csrf_field() }}
+              <button type="submit" class="button danger-ghost">Cancel</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No upcoming bookings. <a href="{{ url_for('bookings.new') }}">Book a device</a>.</p>
+  {% endif %}
+</section>
+
+{% if history %}
+<section class="panel">
+  <h2 class="section-title">Past and cancelled</h2>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Device</th><th>Date</th><th>Time</th><th>Status</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for b in history %}
+        <tr>
+          <td>{{ b.equipment_name }}</td>
+          <td>{{ b.starts_at|day_label }}</td>
+          <td class="nowrap">{{ b.starts_at|hm }}–{{ b.ends_at|hm }}</td>
+          <td>{{ status_pill(b) }}</td>
+          <td>{% if b.cancel_reason %}Cancelled by the lab: {{ b.cancel_reason }}{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill %}
+{% block title %}Lab schedule{% endblock %}
+{% block content %}
+{% set cancelled_flag = '1' if include_cancelled else none %}
+<div class="page-head">
+  <h1>Lab schedule</h1>
+  <p class="lede">
+    {% if view == 'day' %}{{ day|day_label }} {{ day.year }}{% if day == today %} · today{% endif %}
+    {% else %}Week of {{ days[0]|day_label }} – {{ days[-1]|day_label }} {{ days[-1].year }}{% endif %}
+  </p>
+</div>
+
+<form method="get" action="{{ url_for('technician.schedule') }}" class="toolbar">
+  <div class="toolbar-group">
+    <div class="segmented" role="group" aria-label="View">
+      <a href="{{ url_for('technician.schedule', date=day.isoformat(), view='day', equipment=equipment_id, cancelled=cancelled_flag) }}" {% if view == 'day' %}aria-current="true"{% endif %}>Day</a>
+      <a href="{{ url_for('technician.schedule', date=day.isoformat(), view='week', equipment=equipment_id, cancelled=cancelled_flag) }}" {% if view == 'week' %}aria-current="true"{% endif %}>Week</a>
+    </div>
+    <a class="button ghost" href="{{ url_for('technician.schedule', date=(day - step).isoformat(), view=view, equipment=equipment_id, cancelled=cancelled_flag) }}" aria-label="{{ 'Previous day' if view == 'day' else 'Previous week' }}">←</a>
+    <a class="button ghost" href="{{ url_for('technician.schedule', date=today.isoformat(), view=view, equipment=equipment_id, cancelled=cancelled_flag) }}">Today</a>
+    <a class="button ghost" href="{{ url_for('technician.schedule', date=(day + step).isoformat(), view=view, equipment=equipment_id, cancelled=cancelled_flag) }}" aria-label="{{ 'Next day' if view == 'day' else 'Next week' }}">→</a>
+  </div>
+  <div class="toolbar-group toolbar-filters">
+    <input type="hidden" name="view" value="{{ view }}">
+    <label class="inline"><span class="visually-hidden">Date</span><input type="date" name="date" value="{{ day.isoformat() }}"></label>
+    <label class="inline"><span class="visually-hidden">Device</span>
+      <select name="equipment">
+        <option value="">All devices</option>
+        {% for d in devices %}<option value="{{ d.id }}" {% if d.id == equipment_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="inline check"><input type="checkbox" name="cancelled" value="1" {% if include_cancelled %}checked{% endif %}> Show cancelled</label>
+    <button type="submit" class="button secondary">Apply</button>
+  </div>
+</form>
+
+<div class="tiles">
+  <div class="tile"><span class="tile-num">{{ summary.total }}</span><span class="tile-label">confirmed bookings</span></div>
+  <div class="tile"><span class="tile-num">{{ summary.students }}</span><span class="tile-label">students booked</span></div>
+  <div class="tile">
+    <span class="tile-num">{{ summary.in_use_now if summary.in_use_now is not none else '—' }}</span>
+    <span class="tile-label">devices in use now</span>
+  </div>
+  <div class="tile">
+    {% if summary.next %}
+      <span class="tile-num tile-num-sm">{{ summary.next.starts_at|hm }}</span>
+      <span class="tile-label">next: {{ summary.next.equipment_name }}{% if view == 'week' %}, {{ summary.next.starts_at|day_label }}{% endif %}</span>
+    {% else %}
+      <span class="tile-num tile-num-sm">—</span><span class="tile-label">no more bookings in this view</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if not shown %}
+  <div class="empty">No active devices yet.</div>
+{% elif view == 'day' %}
+  {# ------------------------------------------------------------- Day grid #}
+  <section class="panel sched" aria-label="Device timelines">
+    <div class="sched-row sched-axis-row" aria-hidden="true">
+      <div class="sched-label"></div>
+      <div class="tl-ticks">{% for t in timeline.ticks %}<span style="left: {{ t.left }}%">{{ t.label }}</span>{% endfor %}</div>
+    </div>
+    {% for row in rows %}
+      <div class="sched-row">
+        <div class="sched-label">
+          <strong>{{ row.device.name }}</strong>
+          <span class="muted small">{{ row.device.location }}</span>
+        </div>
+        <div class="tl-track{% if row.closed %} closed{% endif %}">
+          {% for t in timeline.ticks %}<span class="tl-grid" style="left: {{ t.left }}%"></span>{% endfor %}
+          {% for w in row.windows %}<div class="tl-open" style="left: {{ w.left }}%; width: {{ w.width }}%"></div>{% endfor %}
+          {% for blk in row.blocks %}
+            <div class="tl-booking{% if blk.live %} live{% endif %}" style="left: {{ blk.left }}%; width: {{ blk.width }}%"
+                 title="{{ blk.booking.student_name }} · {{ blk.booking.starts_at|hm }}–{{ blk.booking.ends_at|hm }}">
+              <span>{{ blk.booking.student_name }}</span>
+            </div>
+          {% endfor %}
+          {% if row.closed %}<span class="tl-closed-label">Closed</span>{% endif %}
+          {% if now_left is not none %}<div class="tl-now" style="left: {{ now_left }}%"></div>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+    <ul class="legend">
+      <li><span class="key key-open"></span>Open hours</li>
+      <li><span class="key key-booked"></span>Booked</li>
+      <li><span class="key key-live"></span>In use now</li>
+    </ul>
+  </section>
+{% else %}
+  {# ------------------------------------------------------------ Week grid #}
+  <section class="panel">
+    <div class="table-wrap">
+      <table class="data week">
+        <thead>
+          <tr>
+            <th scope="col">Device</th>
+            {% for d in days %}
+              <th scope="col" {% if d == today %}class="is-today"{% endif %}>
+                <a href="{{ url_for('technician.schedule', date=d.isoformat(), view='day', equipment=equipment_id, cancelled=cancelled_flag) }}">{{ d|day_label }}</a>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for dev in shown %}
+            <tr>
+              <th scope="row">{{ dev.name }}</th>
+              {% for d in days %}
+                <td {% if d == today %}class="is-today"{% endif %}>
+                  {% for b in week_cells[(dev.id, d)] %}
+                    <div class="week-item">{{ b.starts_at|hm }}–{{ b.ends_at|hm }} <span class="muted">{{ b.student_name }}</span></div>
+                  {% endfor %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+
+{# ---------------------------------------------------------- Booking list #}
+<section class="panel">
+  <h2 class="section-title">Bookings {{ 'on this day' if view == 'day' else 'this week' }}</h2>
+  {% if bookings %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>When</th><th>Device</th><th>Student</th><th>SOP</th><th>Purpose</th><th>Status</th><th>Cancel with reason</th></tr></thead>
+      <tbody>
+      {% for b in bookings %}
+        <tr {% if b.status == 'cancelled' %}class="is-cancelled"{% endif %}>
+          <td class="nowrap">{% if view == 'week' %}{{ b.starts_at|day_label }}<br>{% endif %}{{ b.starts_at|hm }}–{{ b.ends_at|hm }}</td>
+          <td>{{ b.equipment_name }}</td>
+          <td>{{ b.student_name }}<br><span class="muted small">{{ b.student_email }}</span></td>
+          <td>v{{ b.sop_version_number }}</td>
+          <td>{{ b.purpose or '—' }}</td>
+          <td>{{ status_pill(b) }}{% if b.cancel_reason %}<br><span class="muted small">{{ b.cancel_reason }}</span>{% endif %}</td>
+          <td>
+            {% if b.status == 'confirmed' %}
+            <form method="post" action="{{ url_for('technician.cancel', booking_id=b.id) }}" class="cancel-form">
+              {{ csrf_field() }}
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <label class="visually-hidden" for="reason-{{ b.id }}">Reason</label>
+              <input id="reason-{{ b.id }}" type="text" name="reason" required maxlength="200" placeholder="Reason (student sees it)">
+              <button type="submit" class="button danger-ghost">Cancel</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No bookings in this view.</p>
+  {% endif %}
+</section>
+{% endblock %}
