@@ -19,7 +19,9 @@ Replace the evidence paths with commit hashes once the repository exists (`git l
 | Rietal Kamal (23101565) | 4.7 `GET /health` endpoint (200 / 503) + tests | 2026-12-10 | `app/health.py`, `tests/test_health.py` |
 | Rietal Kamal (23101565) | 4.1 Dockerfile (multi-stage, slim, non-root) + `.dockerignore` | 2026-12-10 | `Dockerfile`, `.dockerignore` |
 | Rietal Kamal (23101565) | 4.2 `compose.yaml` (app + db, db unpublished, internal network, health checks, restart, read-only app) + `compose.local.yaml` + `.env.example` | 2026-12-10 | `compose.yaml`, `compose.local.yaml`, `.env.example` |
-| Rietal Kamal (23101565) | 4.5 EC2 bootstrap and deploy scripts with pre-flight checks (EBS mounted, dev login off) | 2026-12-10 | `scripts/bootstrap_ec2.sh`, `scripts/deploy.sh` |
+| Rietal Kamal (23101565) | 4.5 Deploy script with pre-flight checks (EBS mounted, dev login off) | 2026-12-10 | `scripts/deploy.sh` |
+| Rietal Kamal (23101565) | **R1 bootstrap steps (Bundle 2 area, 2.1/2.4, taken over)**: Docker, Compose and buildx install script for Amazon Linux 2023. Not yet run on EC2 | 2026-12-10 | `scripts/bootstrap_ec2.sh` |
 | Rietal Kamal (23101565) | 4.6 Local verification: vertical slice, persistence after `--force-recreate`, crash auto-restart, 503 when db stopped | 2026-12-10 | `docs/deployment/local-verification.md` |
 | Rietal Kamal (23101565) | 4.8 Decision record D3 with image measurement | 2026-12-10 | `docs/decisions/D3-base-image-build.md`, `experiments/docker/`, `experiments/results/image_comparison.csv` |
 | Rietal Kamal (23101565) | **2.7 (Bundle 2 task, taken over)** Email + password login, logout, login throttling, account commands (`create-user`, `set-password`, `list-users`) + 20 tests | 2026-12-10 | `app/auth.py`, `app/cli.py`, `app/templates/auth/login.html`, `tests/test_auth.py` |
+| Rietal Kamal (23101565) | **F0-1 storage explanation (proposed for Bundle 3 / 3.3, taken over)**: container storage vs Docker volumes vs EBS, for report §3 | 2026-12-10 | `docs/deployment/storage-explained.md` |
