@@ -1,0 +1,10 @@
+# Baseline for decision D3: the "first thing that works" Dockerfile.
+# Single stage, whole project copied BEFORE installing dependencies (so any
+# code edit invalidates the pip layer), pip cache kept, runs as root.
+# Only used by experiments/docker/measure_images.sh. Never deploy this.
+ARG PYTHON_IMAGE=python:3.13
+FROM ${PYTHON_IMAGE}
+WORKDIR /srv/biolab
+COPY . .
+RUN pip install -r requirements.txt
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--no-control-socket", "wsgi:app"]

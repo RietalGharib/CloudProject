@@ -15,3 +15,10 @@ Each member adds a row when they finish a task (brief §3: member, task, date, c
 | Wessam Elhaddad (23101877) | 1.9 Research section: D4 record with measurement, template, checker/compiler | 2026-12-05 | `docs/decisions/D4-booking-conflict-enforcement.md`, `experiments/booking_race.py`, `scripts/check_decision_records.py` |
 
 Replace the evidence paths with commit hashes once the repository exists (`git log --oneline -- <path>`).
+| Rietal Kamal (23101565) | Repository set-up: import Bundle 1, `.gitattributes` (LF endings for Linux scripts) | 2026-12-10 | `.gitattributes`, first commit |
+| Rietal Kamal (23101565) | 4.7 `GET /health` endpoint (200 / 503) + tests | 2026-12-10 | `app/health.py`, `tests/test_health.py` |
+| Rietal Kamal (23101565) | 4.1 Dockerfile (multi-stage, slim, non-root) + `.dockerignore` | 2026-12-10 | `Dockerfile`, `.dockerignore` |
+| Rietal Kamal (23101565) | 4.2 `compose.yaml` (app + db, db unpublished, internal network, health checks, restart, read-only app) + `compose.local.yaml` + `.env.example` | 2026-12-10 | `compose.yaml`, `compose.local.yaml`, `.env.example` |
+| Rietal Kamal (23101565) | 4.5 EC2 bootstrap and deploy scripts with pre-flight checks (EBS mounted, dev login off) | 2026-12-10 | `scripts/bootstrap_ec2.sh`, `scripts/deploy.sh` |
+| Rietal Kamal (23101565) | 4.6 Local verification: vertical slice, persistence after `--force-recreate`, crash auto-restart, 503 when db stopped | 2026-12-10 | `docs/deployment/local-verification.md` |
+| Rietal Kamal (23101565) | 4.8 Decision record D3 with image measurement | 2026-12-10 | `docs/decisions/D3-base-image-build.md`, `experiments/docker/`, `experiments/results/image_comparison.csv` |

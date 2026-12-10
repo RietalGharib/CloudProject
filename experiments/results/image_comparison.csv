@@ -1,0 +1,5 @@
+variant,base_image,size_mb,cold_build_s,rebuild_s,user
+naive-full,python:3.13,1699,49.5,71.6,root
+naive-slim,python:3.13-slim,317,56.4,47.3,root
+naive-alpine,python:3.13-alpine,214,46.0,55.5,root
+final,python:3.13-slim,271,62.3,10.8,biolab
