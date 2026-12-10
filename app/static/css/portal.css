@@ -172,7 +172,7 @@ fieldset:disabled .button { opacity: 0.45; cursor: not-allowed; }
 .day-nav { display: flex; align-items: center; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
 .day-form { display: flex; gap: 6px; }
 
-input[type="date"], input[type="text"], select, textarea {
+input[type="date"], input[type="text"], input[type="email"], input[type="password"], select, textarea {
   font: inherit; color: var(--ink); background: var(--surface);
   border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
 }
@@ -180,6 +180,13 @@ textarea { width: 100%; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--teal); outline: none; box-shadow: 0 0 0 3px rgba(15, 97, 112, 0.15); }
 
 .booking-form { margin-top: 18px; }
+
+/* Sign-in page (task 2.7) */
+.login-form { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.login-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.login-form input { width: 100%; }
+.login-form .button { align-self: flex-start; }
+.dev-login { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
 .booking-form fieldset {
   border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px 18px; margin: 0;
   display: flex; flex-direction: column; gap: 14px; align-items: flex-start;

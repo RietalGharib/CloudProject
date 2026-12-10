@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Sign in</h1>
+  <p class="muted">Use the account your lab technician gave you.</p>
+
+  <form method="post" action="{{ url_for('auth.login') }}" class="login-form">
+    {{ csrf_field() }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Email
+      <input type="email" name="email" value="{{ email }}" autocomplete="username" required
+             {% if not email %}autofocus{% endif %}>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required
+             {% if email %}autofocus{% endif %}>
+    </label>
+    <button type="submit" class="button primary">Sign in</button>
+  </form>
+
+  {% if config.ENABLE_DEV_LOGIN %}
+  <section class="dev-login" aria-labelledby="dev-login-title">
+    <h2 id="dev-login-title">Development sign-in</h2>
+    <div class="notice notice-warn">
+      <strong>Local development only.</strong> Pick a synthetic account without a password. This section and
+      <code>/login/dev</code> exist only when <code>ENABLE_DEV_LOGIN=1</code>, which must never be set on EC2.
+    </div>
+    <form method="post" action="{{ url_for('auth.dev_login') }}" class="account-list">
+      {{ csrf_field() }}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% for user in dev_users %}
+        <button type="submit" name="user_id" value="{{ user.id }}" class="account">
+          <span class="account-name">{{ user.full_name }}</span>
+          <span class="account-meta">{{ user.email }}</span>
+          <span class="role-tag">{{ user.role }}</span>
+        </button>
+      {% else %}
+        <p class="empty">No users yet. Load <code>db/seed_dev.sql</code> first.</p>
+      {% endfor %}
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

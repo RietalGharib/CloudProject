@@ -22,3 +22,4 @@ Replace the evidence paths with commit hashes once the repository exists (`git l
 | Rietal Kamal (23101565) | 4.5 EC2 bootstrap and deploy scripts with pre-flight checks (EBS mounted, dev login off) | 2026-12-10 | `scripts/bootstrap_ec2.sh`, `scripts/deploy.sh` |
 | Rietal Kamal (23101565) | 4.6 Local verification: vertical slice, persistence after `--force-recreate`, crash auto-restart, 503 when db stopped | 2026-12-10 | `docs/deployment/local-verification.md` |
 | Rietal Kamal (23101565) | 4.8 Decision record D3 with image measurement | 2026-12-10 | `docs/decisions/D3-base-image-build.md`, `experiments/docker/`, `experiments/results/image_comparison.csv` |
+| Rietal Kamal (23101565) | **2.7 (Bundle 2 task, taken over)** Email + password login, logout, login throttling, account commands (`create-user`, `set-password`, `list-users`) + 20 tests | 2026-12-10 | `app/auth.py`, `app/cli.py`, `app/templates/auth/login.html`, `tests/test_auth.py` |

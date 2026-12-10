@@ -1,7 +1,7 @@
 """BioLab Portal application factory."""
 from flask import Flask, current_app, g, redirect, render_template, url_for
 
-from app import auth, config, db, health, security
+from app import auth, cli, config, db, health, security
 from app.timeutil import lab_tz
 
 
@@ -12,6 +12,7 @@ def create_app(test_config=None):
     db.init_app(app)
     security.init_app(app)
     health.init_app(app)
+    cli.init_app(app)
     app.before_request(auth.load_current_user)
 
     from app.bookings.api import bp as bookings_api_bp

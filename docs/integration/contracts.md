@@ -75,13 +75,16 @@ No AWS access keys appear anywhere: on EC2 the app gets temporary credentials fr
 - Every blueprint is registered in `create_app()`. Templates extend `base.html`; forms include `{{ csrf_field() }}`; JSON POSTs send the `X-CSRF-Token` header.
 - Signed-in user: `g.user` is `None` or a dict with keys `id`, `email`, `full_name`, `role` (`"student"` | `"technician"`). Protect views with `@login_required` or `@role_required("technician")` from `app/auth.py`.
 - Database access: `with db.transaction() as conn:` from `app/db.py` (commits on success, rolls back on error). Rows come back as dicts.
+- Accounts: no self-registration. Create and reset them with `docker compose exec app flask --app wsgi create-user <email> --name "<name>" --role student|technician`, `set-password <email>` and `list-users` (`app/cli.py`). Passwords are Werkzeug scrypt hashes.
+- **Seed data on EC2:** every account in `db/seed_dev.sql` has the password `biolab-dev-only`, which is public in this repository. If the seed is loaded on EC2, run `set-password` for each seeded account straight away.
 - Errors users should see: raise a subclass of `app.errors.RuleViolation` with a plain-language message.
 
 Endpoint names that templates and other bundles rely on:
 
 | Endpoint | URL | Owner | Status |
 |---|---|---|---|
-| `auth.login`, `auth.logout` | `/login`, `/logout` (POST) | 2.7 | dev placeholder in place; 2.7 replaces it |
+| `auth.login`, `auth.logout` | `/login`, `/logout` (POST) | 2.7 | done: email + password (`app/auth.py`, `tests/test_auth.py`) |
+| `auth.dev_login` | `POST /login/dev` | 2.7 | local development only; 404 unless `ENABLE_DEV_LOGIN=1` |
 | `health` | `GET /health` | 4.7 | done (`app/health.py`, `tests/test_health.py`) |
 | `bookings.new`, `bookings.create`, `bookings.mine`, `bookings.cancel` | `/bookings/new`, `POST /bookings`, `/bookings`, `POST /bookings/<id>/cancel` | 1.6 | done |
 | `sop_gate.acknowledge` | `POST /acknowledgements` | 1.5 | done |
