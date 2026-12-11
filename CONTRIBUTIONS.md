@@ -26,3 +26,8 @@ Replace the evidence paths with commit hashes once the repository exists (`git l
 | Rietal Kamal (23101565) | **2.7 (Bundle 2 task, taken over)** Email + password login, logout, login throttling, account commands (`create-user`, `set-password`, `list-users`) + 20 tests | 2026-12-10 | `app/auth.py`, `app/cli.py`, `app/templates/auth/login.html`, `tests/test_auth.py` |
 | Rietal Kamal (23101565) | **F0-1 storage explanation (proposed for Bundle 3 / 3.3, taken over)**: container storage vs Docker volumes vs EBS, for report §3 | 2026-12-10 | `docs/deployment/storage-explained.md` |
 | Rietal Kamal (23101565) | **README first version (6.2 area, Ammar; draft to extend)**: prerequisites, local start, AWS deployment, testing, troubleshooting, teardown. Repository made GitHub-ready (executable scripts) | 2026-12-10 | `README.md` |
+| Menna Allah Abd El Nasser (23101603) | 2.2 VPC, subnets, route tables, internet gateway (created and verified) | 2026-12-11 | `docs/deployment/networking.md` |
+| Menna Allah Abd El Nasser (23101603) | 2.3 Security group `biolab-web-sg` | 2026-12-11 | `docs/deployment/security-groups.md` |
+| Menna Allah Abd El Nasser (23101603) | 2.4 EC2 instance (IMDSv2, hop limit 2, LabInstanceProfile), bootstrap script run, stop/start public-IP procedure | 2026-12-11 | `docs/deployment/ec2-configuration.md`, `docs/deployment/public-ip-procedure.md` |
+| Menna Allah Abd El Nasser (23101603) | 2.5 Network tests (SSH allowed/blocked, 5432 blocked; HTTP pending) | 2026-12-11 | `docs/deployment/network-tests.md` |
+| Menna Allah Abd El Nasser (23101603) | 2.8 Decision record D1 (EC2 vs Fargate) | 2026-12-11 | `docs/decisions/D1-ec2-vs-managed-compute.md` |
