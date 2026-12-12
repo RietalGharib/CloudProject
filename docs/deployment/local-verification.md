@@ -18,6 +18,7 @@ These are the **local** runs of T2, T3 and T8 for the Week 13 checkpoint. The sa
 
 ## Notes for the demo and oral defence
 
+- **Slow shutdown, found and fixed 2026-12-12.** A re-test showed the restart in T8a only happened about 30 s after the crash: each gunicorn worker waited ~5 s per open database-pool thread before exiting (log: `couldn't stop thread 'pool-1-scheduler' within 5.0 seconds`). That also pushed `docker compose stop` past Docker's 10 s limit, so the app was killed instead of stopping cleanly. `app/db.py` now closes the pool at process exit: restart within ~1 s, `stop` in ~1 s with exit code 0, no warnings.
 - **`docker kill` does not trigger the restart policy.** Docker treats it as a manual stop, so the container stays `Exited (137)` with `RestartCount 0`. To demonstrate automatic restart, end the process from inside the container (T8a). To demonstrate diagnosis and recovery, stop the container and bring it back yourself (T8b). Both are valid T8 scenarios; they show different things.
 - **Why `/health` says 503 and not 500:** the app itself is fine and can explain the problem; the dependency is unavailable. 503 is "Service Unavailable", which is what load balancers and health checks expect.
 - **The app does not crash when the database is down;** the pool keeps retrying, and the first request after the database returns succeeds. No restart of `app` is needed.

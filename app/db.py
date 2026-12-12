@@ -1,4 +1,5 @@
 """PostgreSQL connection pool shared by every blueprint."""
+import atexit
 from contextlib import contextmanager
 
 from flask import current_app
@@ -17,6 +18,11 @@ def init_app(app):
     # Don't block start-up if the database container is still booting;
     # the first request waits for a connection instead.
     pool.open(wait=False)
+    # Close the pool when the process exits (a gunicorn worker on SIGTERM, a CLI
+    # run). Left open, Python waits ~5 s per pool thread at exit, so stopping the
+    # app container took ~30 s: past Docker's 10 s stop timeout, and a crashed
+    # container was restarted only half a minute later. close() is idempotent.
+    atexit.register(pool.close)
     app.extensions["db_pool"] = pool
 
 
