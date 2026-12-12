@@ -5,7 +5,7 @@ Owner: Bundle 1 lead. Purpose: make sure the six bundles' work fits together and
 | Review | When | Scope | Status |
 |---|---|---|---|
 | Review 0: design | 2026-12-05 | Proposal v2, task bundles v2, brief | **Done**: findings F0-1 to F0-12 below |
-| Review 1: technical checkpoint | Before the Week 13 checkpoint | Local multi-container slice + EC2/VPC evidence | Checklist ready, run it in Week 13 |
+| Review 1: technical checkpoint | Before the Week 13 checkpoint | Local multi-container slice + EC2/VPC evidence | **Pre-run 2026-12-12**: 10 of 13 rows pass, 1.12 partial (Bundle 3/5 endpoints), 1.9/1.10 reported by Bundle 2 with CLI output still to capture. Results and evidence below; walk through with the team |
 | Review 2: final | Before the Week 14 submission | Everything in the brief | Checklist ready, run it in Week 14 |
 
 ## How to run a review (30–45 minutes, whole team)
@@ -25,7 +25,7 @@ Inputs: brief (CSE363 Final Project Brief), proposal v2, task bundles v2, and th
 
 | ID | Finding | Severity | Owner | Resolution | Status |
 |---|---|---|---|---|---|
-| F0-1 | Two brief requirements have **no owner** in the task bundles: R4 *"explain the difference between container storage, Docker volumes and EBS"* and R4 *"data survives … an EC2 stop/start"*. | Major | Bundle 4 (Rietal) takes both: the explanation and the stop/start demo | Stop/start demo runs on EC2 once the EBS volume is mounted; explanation goes in report §3 | In progress (4.6) |
+| F0-1 | Two brief requirements have **no owner** in the task bundles: R4 *"explain the difference between container storage, Docker volumes and EBS"* and R4 *"data survives … an EC2 stop/start"*. | Major | Bundle 4 (Rietal) takes both: the explanation and the stop/start demo | Stop/start demo runs on EC2 once the EBS volume is mounted; explanation goes in report §3 | In progress (4.6): explanation done (`docs/deployment/storage-explained.md`); stop/start demo waits for the EBS volume (3.3) |
 | F0-2 | The app runs in a container, so boto3 must reach IMDSv2 one network hop further than the host. With a metadata hop limit of 1, S3 calls fail with "Unable to locate credentials". | Blocker if hit | 2.4 | Launch with hop limit 2 (contracts §1); `integration_check.sh` verifies it | Mitigated |
 | F0-3 | Pointing `PGDATA` at the EBS mount root fails: a new ext4 volume contains `lost+found` and `initdb` refuses a non-empty directory. | Blocker if hit | 3.3 / 4.3 | Use `/mnt/biolab-data/pgdata` (contracts §2); script verifies the bind mount | Mitigated |
 | F0-4 | **Concurrent bookings deadlock.** Measured: with only the exclusion constraint, 8 simultaneous requests for one slot produced 161 deadlock errors in 100 rounds and a 7-second p95 wait. The 12-way test failed 4 of 5 runs. | Blocker | 1.4 | Lock the device row before checking (`FOR UPDATE`). Re-measured: 0 deadlocks, 0 double bookings, p95 23 ms. Test passes 8/8. See D4. | **Fixed** |
@@ -33,10 +33,10 @@ Inputs: brief (CSE363 Final Project Brief), proposal v2, task bundles v2, and th
 | F0-6 | Slim Python images and Windows have no time-zone database, so `zoneinfo("Africa/Cairo")` would crash. | Blocker if hit | 4.1 | `tzdata` pinned in `requirements.txt` | Fixed |
 | F0-7 | Presigned URLs signed with lab credentials stop working when the session ends (brief §11). | Major (demo) | 6.4 | Demo script: generate the SOP link live, during the demo | Open (6.4) |
 | F0-8 | The development login (no password) must never be enabled on EC2. | Blocker if hit | 4.2 / 2.7 | `ENABLE_DEV_LOGIN=0` in `.env.example`; script fails if it's on; 2.7 replaces the view | Mitigated |
-| F0-9 | The proposal promises technicians can manage "availability windows". The schema has `equipment_availability`, and booking rules enforce it, but no page edits it yet. | Major | 5.7 | Include opening-hours editing in the equipment pages, or seed it and say so in the report | Open (5.7) |
+| F0-9 | The proposal promises technicians can manage "availability windows". The schema has `equipment_availability`, and booking rules enforce it, but no page edits it yet. | Major | 5.7 | Include opening-hours editing in the equipment pages, or seed it and say so in the report | Open (5.7): `equipment.index` not registered yet (Review 1, row 1.12). If 5.7 doesn't land, cut FR-9 back to "seeded" in report §1 |
 | F0-10 | Proposal diagram: generic "IAM Instance Role" (the Learner Lab can't create roles), no security-group rules, route tables, CIDRs or AZ, and no browser → S3 presigned flow. | Major | 1.2 | Final diagram `docs/architecture/architecture.svg` fixes all of these | Fixed |
 | F0-11 | On Windows dev machines, `localhost` makes each PostgreSQL connection stall ~5 s (Docker Desktop answers on IPv6 `::1` slowly). Tests appeared to hang. | Minor | All | Use `127.0.0.1` in local URLs (tests and `run_dev.py` do) | Fixed |
-| F0-12 | Brief R2 needs **one allowed and two blocked** network paths recorded with command, expected and actual results. | Major | 2.5 | Planned: allowed = browser → :80; blocked = `nc -zv <ip> 5432` from outside and SSH from a non-team IP (phone hotspot) | Open (2.5) |
+| F0-12 | Brief R2 needs **one allowed and two blocked** network paths recorded with command, expected and actual results. | Major | 2.5 | Planned: allowed = browser → :80; blocked = `nc -zv <ip> 5432` from outside and SSH from a non-team IP (phone hotspot) | In progress (2.5), `docs/deployment/network-tests.md`: SSH from a non-team IP blocked (NET-02 PASS), team SSH allowed (NET-04 PASS), 5432 blocked (NET-03 preliminary pass, repeat with `db` running), browser → :80 (NET-01) waits for deployment and F1-1 |
 
 ---
 
@@ -46,19 +46,34 @@ The brief asks for: working local multi-container system, Dockerfile + Compose, 
 
 | # | Check | Brief | Owner | How to verify | Result | Evidence |
 |---|---|---|---|---|---|---|
-| 1.1 | Repo created, `.gitignore` covers `.env`, `*.pem`, keys | R3 | S1 | `git check-ignore .env x.pem` prints both | | |
-| 1.2 | `docker compose up -d --build` starts `app` and `db`, both healthy | R6 | 4.1 / 4.2 | `docker compose ps` | | |
-| 1.3 | `db` has no `ports:`; app reaches it as `db:5432` | R2, R6 | 4.2 | `docker compose config` | | |
-| 1.4 | Fresh volume loads `schema.sql` (constraints present) | 1.1 | 4.2 / 1.1 | `\d bookings` shows `no_overlapping_bookings` | | |
-| 1.5 | Vertical slice: student acknowledges SOP, books a slot, sees it under My bookings; technician sees it on the schedule | Milestone B | 1.6 / 1.7 | Live, in a browser | | |
-| 1.6 | Overlap rejected with a clear message | 1.4 | 1.4 | Book an overlapping slot as a second student | | |
-| 1.7 | Booking survives `docker compose up -d --force-recreate` | T3 | 4.6 | Book, recreate, reload My bookings | | |
-| 1.8 | `pytest` passes against a local PostgreSQL | 1.4 / 1.5 | 1.3 | `pytest` → all passed | | |
-| 1.9 | VPC, subnets, route tables, IGW, SG exist with contract names | R2 | 2.2 / 2.3 | `aws ec2 describe-vpcs --filters Name=tag:Project,Values=biolab-portal` etc. | | |
-| 1.10 | EC2 launched with `LabInstanceProfile`, hop limit 2 | R1, R3 | 2.4 / 3.1 | `integration_check.sh` AWS section | | |
-| 1.11 | `.env.example` lists every key in contracts §4, no real values | R6 | 4.2 | Diff against the contract table | | |
-| 1.12 | Endpoint names match contracts §5 (login, health, sops.open) | 1.3 | 2.7 / 3.7 / 4.7 | Click through the nav; booking page shows "Open SOP (PDF)" | | |
-| 1.13 | Remaining access restrictions and risks written down | Milestone B | 1.3 | Short list in the checkpoint slides | | |
+| 1.1 | Repo created, `.gitignore` covers `.env`, `*.pem`, keys | R3 | S1 | `git check-ignore .env x.pem` prints both | Pass | `evidence/review1/1.1-1.11-secrets-and-env.txt` |
+| 1.2 | `docker compose up -d --build` starts `app` and `db`, both healthy | R6 | 4.1 / 4.2 | `docker compose ps` | Pass: both healthy, `/health` → `{"database":"ok","status":"ok"}` | `evidence/review1/1.2-1.4-stack-and-schema.txt` |
+| 1.3 | `db` has no `ports:`; app reaches it as `db:5432` | R2, R6 | 4.2 | `docker compose config` | Pass: no db port mapping, host connect to 5432 refused, `db` only on the internal `backend` network | `evidence/review1/1.2-1.4-stack-and-schema.txt` |
+| 1.4 | Fresh volume loads `schema.sql` (constraints present) | 1.1 | 4.2 / 1.1 | `\d bookings` shows `no_overlapping_bookings` | Pass: exclusion constraint and both composite FKs present | `evidence/review1/1.2-1.4-stack-and-schema.txt` |
+| 1.5 | Vertical slice: student acknowledges SOP, books a slot, sees it under My bookings; technician sees it on the schedule | Milestone B | 1.6 / 1.7 | Live, in a browser | Pass: stale v1 acknowledgement blocked booking, v2 acknowledged, 14:00–15:00 booked, listed for the student and on the technician's schedule | `evidence/review1/1.5-1.6-browser-run.txt`, `1.5a/b/c-*.jpg` |
+| 1.6 | Overlap rejected with a clear message | 1.4 | 1.4 | Book an overlapping slot as a second student | Pass: picker marks 14:00–14:45 taken; forced 14:30–15:30 refused with "overlaps an existing booking (14:00-15:00)"; database still holds one booking | `evidence/review1/1.6-overlap-rejected.jpg`, `1.6-db-after-overlap.txt` |
+| 1.7 | Booking survives `docker compose up -d --force-recreate` | T3 | 4.6 | Book, recreate, reload My bookings | Pass (local named volume): new container IDs, booking 6 unchanged. Repeat on EC2 with the EBS bind mount for T3 | `evidence/review1/1.7-persistence-after-recreate.txt` |
+| 1.8 | `pytest` passes against a local PostgreSQL | 1.4 / 1.5 | 1.3 | `pytest` → all passed | Pass: 61 passed | `evidence/review1/1.8-pytest.txt` |
+| 1.9 | VPC, subnets, route tables, IGW, SG exist with contract names | R2 | 2.2 / 2.3 | `aws ec2 describe-vpcs --filters Name=tag:Project,Values=biolab-portal` etc. | Reported by Bundle 2 (names, CIDRs, IDs match contracts §1; see inventory below). Port 80 rule differs: F1-1. CLI output still to capture | `docs/deployment/networking.md`, `security-groups.md` |
+| 1.10 | EC2 launched with `LabInstanceProfile`, hop limit 2 | R1, R3 | 2.4 / 3.1 | `integration_check.sh` AWS section | Reported by Bundle 2 (LabInstanceProfile, IMDSv2 required, hop limit 2). `integration_check.sh` runs once the stack is deployed | `docs/deployment/ec2-configuration.md` |
+| 1.11 | `.env.example` lists every key in contracts §4, no real values | R6 | 4.2 | Diff against the contract table | Pass: all 11 keys, placeholders only | `evidence/review1/1.1-1.11-secrets-and-env.txt` |
+| 1.12 | Endpoint names match contracts §5 (login, health, sops.open) | 1.3 | 2.7 / 3.7 / 4.7 | Click through the nav; booking page shows "Open SOP (PDF)" | Partial: 13 of 17 registered with the contract names; `sops.index`, `sops.open`, `sops.upload` (3.6/3.7/5.8) and `equipment.index` (5.7) not built yet: F1-8, F0-9 | `evidence/review1/1.12-endpoints.txt` |
+| 1.13 | Remaining access restrictions and risks written down | Milestone B | 1.3 | Short list in the checkpoint slides | Done | List below |
+
+**How Review 1 was pre-run (2026-12-12).** Rows 1.1–1.8, 1.11 and 1.12 ran on a Linux machine (Docker Engine 29.9.3) with `docker compose -f compose.yaml -f compose.local.yaml`, the seeded local accounts, and Playwright (Chromium) for the browser rows. Rows 1.9 and 1.10 take Bundle 2's recorded results; capture the CLI output at the team walk-through. The run was AI-assisted for Bundle 1 (see the AI-assistance declaration). That machine's network needed an extra CA certificate while `pip` downloaded packages, so the image was built from a temporary copy of the Dockerfile with the certificate added to the throw-away builder stage only. The repository's `Dockerfile` was not changed, and the final image is unaffected.
+
+### Remaining access restrictions and risks (row 1.13)
+
+| # | Risk or restriction | Effect if ignored | Owner | Mitigation |
+|---|---|---|---|---|
+| K1 | No S3 code yet: SOP upload, open and list pages (3.6/3.7/5.8) and the bucket (3.5) | R5 and T4 fail; workflow 2 (publish SOPs) can't be shown; FR-6/FR-7 unmet | Bundle 3 | Build against contracts §5–§7 and `publish_sop_version()`; F1-8 |
+| K2 | EBS data volume not created or mounted yet (3.3) | T3 on EBS, the stop/start demo (F0-1) and T5 snapshot/restore can't run | Bundle 3, then 4 | Follow `docs/deployment/ec2-session-runbook.md` §D |
+| K3 | Port 80 open only to one `/32` | Graders' browsers can't reach the app during the demo (R1) | Bundle 2 | F1-1: open TCP 80 to `0.0.0.0/0`; `integration_check.sh` now fails until it is |
+| K4 | Learner Lab can't create IAM roles or policies | No custom least-privilege role | Bundle 3 | Use `LabInstanceProfile`/`LabRole`; document its policy; `aws iam create-user` → AccessDenied as the denied test |
+| K5 | Lab sessions end after 4 h: instance stops, public IP changes, presigned URLs signed with session credentials stop working | Dead links and a wrong URL in the demo | Bundles 2, 6 | Record the new IP after each start (`public-ip-procedure.md`); generate SOP links live (F0-7) |
+| K6 | Snapshot restore or CloudWatch may be blocked in the lab | T5 or R8 evidence missing | Bundles 3, 5 | Show the error; use the brief's pre-approved alternatives (`docker stats`, status checks) |
+| K7 | Equipment and opening-hours pages (5.7) not built | FR-9 unmet | Bundle 5 | F0-9: build it, or describe opening hours as seeded in report §1 |
+| K8 | Public IPv4 address, EBS snapshots and versioned S3 objects keep costing after the demo | Lab credit drains | Bundle 5 | Cost table and tested cleanup checklist (5.5/5.6); README teardown order |
 
 ## Review 2 checklist: before the Week 14 final submission
 
@@ -99,22 +114,32 @@ Run `integration_check.sh` on the deployed instance first; every line should be 
 
 ## Deployed resource inventory (fill in after deployment, for C3)
 
+Filled 2026-12-12 from Bundle 2's records (`docs/deployment/networking.md`, `security-groups.md`, `ec2-configuration.md`, all dated 2026-12-11). Confirm with `aws ec2 describe-*` output at Review 2.
+
 | Name tag | Type | AWS ID | Notes |
 |---|---|---|---|
-| biolab-vpc | VPC | vpc- | 10.0.0.0/16 |
-| biolab-public-a | Subnet | subnet- | 10.0.1.0/24, us-east-1a |
-| biolab-private-a | Subnet | subnet- | 10.0.2.0/24, us-east-1a |
-| biolab-igw | Internet gateway | igw- | |
-| biolab-public-rt | Route table | rtb- | 0.0.0.0/0 → igw |
-| biolab-private-rt | Route table | rtb- | local only |
-| biolab-web-sg | Security group | sg- | 80 open, 22 team IP |
-| biolab-ec2 | EC2 instance | i- | t3.small, AL2023 |
-| biolab-data | EBS volume | vol- | gp3 10 GiB |
-| biolab-data-YYYYMMDD | EBS snapshot | snap- | |
-| biolab-sops-… | S3 bucket | (name) | BPA on, versioning on |
+| biolab-vpc | VPC | vpc-06690d06b0e10789c | 10.0.0.0/16 |
+| biolab-public-a | Subnet | subnet-0d0cf4918c8875572 | 10.0.1.0/24, us-east-1a, auto-assign public IPv4 on |
+| biolab-private-a | Subnet | subnet-04c08a7bb5c958266 | 10.0.2.0/24, us-east-1a, no public IPv4 |
+| biolab-igw | Internet gateway | igw-0db61a6dbe6918a68 | attached to biolab-vpc |
+| biolab-public-rt | Route table | rtb-0dbf9eab0bc512227 | 0.0.0.0/0 → igw; associated with biolab-public-a |
+| biolab-private-rt | Route table | rtb-049aa23c1120e6ae6 | local only; associated with biolab-private-a |
+| (main, unnamed) | Route table | rtb-0829bcf0344255bad | VPC default, local only, no subnet associated |
+| biolab-web-sg | Security group | sg-05371a44031c388e2 | 22 from team IP /32; **80 currently from one /32, contract says 0.0.0.0/0 (F1-1)**; no 5432 |
+| biolab-ec2 | EC2 instance | i-08b83b1807e7954af | t3.small, AL2023 `ami-00be561c77abfcb70`, private 10.0.1.59, LabInstanceProfile, IMDSv2 required, hop limit 2 |
+| biolab-data | EBS volume | not created yet | gp3 10 GiB, us-east-1a (3.3) |
+| biolab-data-YYYYMMDD | EBS snapshot | not created yet | (3.4) |
+| biolab-sops-… | S3 bucket | not created yet | BPA on, versioning on (3.5) |
 
 ## Findings log (Reviews 1 and 2)
 
 | ID | Date | Finding | Severity | Owner | Fix | Verified (date, by) |
 |---|---|---|---|---|---|---|
-| F1-1 | | | | | | |
+| F1-1 | 2026-12-12 | Security group `biolab-web-sg` allows TCP 80 from one `/32` only. Contracts §1, the diagram and report §2 say `0.0.0.0/0`, and the graders must reach the app in the demo (R1). Bundle 2 flagged it for team confirmation | Blocker (demo) | Menna (2.3) | Change the port 80 source to `0.0.0.0/0`. `integration_check.sh` now checks it | Open: Menna is fixing it |
+| F1-2 | 2026-12-12 | Bundle 2's docs and D1 say the instance is administered through **SSM Session Manager**; the diagram (flow 6) and report §2.3 show SSH only | Major | 1.2 / 2.4 | Team confirms what the demo uses. If SSM: add it to the diagram and report (it needs no inbound port, which strengthens R1) and keep SSH as the documented fallback | Open |
+| F1-3 | 2026-12-12 | Diagram showed one Compose network, "backend (bridge)"; `compose.yaml` has `backend` (internal, no outbound) and `frontend` | Minor | 1.2 | Diagram (SVG + PNG) and report §2.2 updated | Fixed 2026-12-12, Bundle 1 |
+| F1-4 | 2026-12-12 | Report §4 still listed D1 and D3 as pending. The compiler kept only the first line of wrapped bullets (D1's measurement was cut off) and summarised D3's choice as "D."; `md_to_docx.py` turned wrapped bullet lines into separate paragraphs | Major | 1.9 | Both scripts fixed; §4 recompiled (Markdown and Word); sections 1–2 output checked identical | Fixed 2026-12-12, Bundle 1 |
+| F1-5 | 2026-12-12 | `integration_check.sh` missed an All-traffic inbound rule (it has no port number) when checking 5432 and SSH, missed SSH open over IPv6, and did not check port 80 | Minor | 1.3 | Queries fixed and tested offline against sample security groups; port 80 check added | Fixed 2026-12-12, Bundle 1 |
+| F1-6 | 2026-12-12 | Report §2 called the EC2 setup "proposed" and described T6 only in the future tense | Minor | 1.8 | Updated to the deployed instance and the network tests already passed; Word version rebuilt | Fixed 2026-12-12, Bundle 1 |
+| F1-7 | 2026-12-12 | Decision record D2 (EBS vs S3) is still the template | Major (not a blocker: D1, D3, D4 meet the three-record minimum) | Eyad (3.8) | Write it, then run `python scripts/check_decision_records.py --compile --docx` | Open |
+| F1-8 | 2026-12-12 | No S3 integration in the app: `sops.upload`, `sops.open`, `sops.index` not registered (row 1.12) | Blocker (R5, T4, FR-6/7) | Bundle 3 (3.6/3.7), 5.8 | See K1 | Open |

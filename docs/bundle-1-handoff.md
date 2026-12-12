@@ -5,14 +5,14 @@ Bundle 1 lead: Wessam Elhaddad (ID 23101877)
 | Task | Deliverable | Status |
 |---|---|---|
 | 1.1 Database schema + diagram | `db/schema.sql`, `docs/database/schema.md`, `docs/database/er-diagram.svg` / `.png`, `db/seed_dev.sql` | **Done**: loads on PostgreSQL 16 and is covered by tests |
-| 1.2 AWS architecture diagram | `docs/architecture/architecture.svg` / `.png` | **Done** for the planned resources; fill AWS IDs into the inventory in `integration-review.md` once Bundle 2 deploys |
-| 1.3 Integration reviews | `docs/integration/contracts.md`, `docs/integration/integration-review.md`, `scripts/integration_check.sh` | **Review 0 done** (12 findings: 4 fixed, 4 mitigated, 4 open with owners). Reviews 1 and 2 are run in Weeks 13 and 14 with the checklists provided |
+| 1.2 AWS architecture diagram | `docs/architecture/architecture.svg` / `.png` | **Done**. Updated 2026-12-12 to show both Compose networks (F1-3). Deployed AWS IDs are in the inventory in `integration-review.md` |
+| 1.3 Integration reviews | `docs/integration/contracts.md`, `docs/integration/integration-review.md`, `scripts/integration_check.sh` | **Review 0 done** (12 findings). **Review 1 pre-run 2026-12-12**: results and evidence in `evidence/review1/`, risks K1–K8, findings F1-1 to F1-8. `integration_check.sh` hardened (F1-5). Review 2 runs in Week 14 |
 | 1.4 Booking conflict check | `app/bookings/service.py`, `app/bookings/api.py`, 3 test files | **Done**: 38 tests pass; measured in D4 |
 | 1.5 SOP acknowledgement gate | `app/sop_gate/` | **Done**: `publish_sop_version()` is the hook for task 3.7 |
 | 1.6 Booking page UI | `app/templates/bookings/`, `app/bookings/routes.py` | **Done**: screenshots in `docs/ui/` |
 | 1.7 Technician schedule UI | `app/templates/technician/`, `app/technician/routes.py` | **Done**: day and week views, cancel with reason |
-| 1.8 Report: Introduction + Architecture | `report/01-introduction.md`, `report/02-architecture.md`, `report/build/sections-1-2-introduction-architecture.docx` | **Done**: 4 pages with two figures |
-| 1.9 Research section | `docs/decisions/D4-…md` (with measurement), `TEMPLATE.md`, stubs D1–D3, `scripts/check_decision_records.py`, `report/04-research-and-tradeoffs.md` | **Ready**: D4 complete. D1–D3 are owned by 2.8, 3.8 and 4.8; when they're written, run the compile command below |
+| 1.8 Report: Introduction + Architecture | `report/01-introduction.md`, `report/02-architecture.md`, `report/build/sections-1-2-introduction-architecture.docx` | **Done**: 4 pages with two figures; §2 updated to the deployed instance on 2026-12-12 (F1-6) |
+| 1.9 Research section | `docs/decisions/D4-…md` (with measurement), `TEMPLATE.md`, stubs D1–D3, `scripts/check_decision_records.py`, `report/04-research-and-tradeoffs.md` | **Done**: §4 compiled with D1, D3 and D4, which meets the brief's three-record minimum. D2 (3.8) is still a template (F1-7); rerun the compile command below when it is written |
 
 ## Run it locally (Windows, PowerShell)
 
@@ -56,7 +56,7 @@ Rebuild the Word version of sections 1–2 after editing the Markdown:
 - **Bundle 4:** service names `app` / `db`, `wsgi:app`, `GET /health`, `db/schema.sql` mounted into initdb, `tzdata` in requirements, `ENABLE_DEV_LOGIN=0`.
 - **Bundle 5:** the `Project=biolab-portal` tag for CLI filters and cleanup; opening-hours editing (F0-9); `db/seed_dev.sql` as a starting point for 5.7.
 - **Bundle 6:** screenshots in `docs/ui/`, T-test hooks in `integration-review.md`, the figures for the report.
-- **Team decision needed:** owners for F0-1 (R4 storage explanation, and the stop/start demo).
+- **F0-1 owner:** resolved. Rietal (Bundle 4) took the R4 storage explanation and the stop/start demo.
 
 ## Oral defense: points to know cold
 

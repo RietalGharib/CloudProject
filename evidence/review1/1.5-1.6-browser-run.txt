@@ -1,0 +1,13 @@
+# Review 1 rows 1.5-1.6, run 2026-12-12T17:14:20.255Z with Playwright (Chromium) against http://127.0.0.1:8080
+# Device: Refrigerated centrifuge CF-01 (id 1), day 2026-12-16; seeded local accounts
+
+signed in as student.omar@biolab.test -> /bookings/new
+1.5 SOP gate shown before booking (Omar acknowledged only v1, v2 is active): true
+1.5 after acknowledging: "Acknowledgement recorded for SOP version 2 of Refrigerated centrifuge CF-01. You can book it now."
+1.5 after booking: /bookings?highlight=6 "Booking confirmed for Wed 16 Dec, 14:00-15:00."
+1.5 My bookings lists the centrifuge 14:00-15:00 booking: true
+signed in as tech.amira@biolab.test -> /technician/schedule
+1.5 technician schedule for 2026-12-16 shows Omar's booking: true
+signed in as student.laila@biolab.test -> /bookings/new
+1.6 Laila's start picker marks 14:00, 14:15, 14:30, 14:45 as "(taken)" and disabled (13:45 and 15:00 free)
+1.6 overlapping 14:30-15:30 submitted anyway -> stayed on /bookings/new, message: "That time overlaps an existing booking (14:00-15:00). Choose a slot outside it."

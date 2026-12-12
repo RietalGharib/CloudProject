@@ -1,0 +1,25 @@
+# Review 1 row 1.7: booking survives 'docker compose up -d --force-recreate' (local stack, named volume pgdata-local)
+## Before
+/biolab-portal-app-1 id=55abedd6a342 created=2026-12-12T17:13:15.61293012Z
+/biolab-portal-db-1 id=a2fd11134aac created=2026-12-12T17:13:15.583758577Z
+ id | full_name  |       starts        |  status   
+----+------------+---------------------+-----------
+  6 | Omar Fathy | 2026-12-16 14:00:00 | confirmed
+(1 row)
+
+$ docker compose up -d --force-recreate
+ Container biolab-portal-db-1 Recreate 
+ Container biolab-portal-db-1 Recreated 
+ Container biolab-portal-app-1 Recreate 
+ Container biolab-portal-app-1 Recreated 
+ Container biolab-portal-db-1 Started 
+ Container biolab-portal-db-1 Healthy 
+ Container biolab-portal-app-1 Started 
+## After
+/biolab-portal-app-1 id=d5058f1c3d7d created=2026-12-12T17:15:02.086733068Z
+/biolab-portal-db-1 id=5a8477575388 created=2026-12-12T17:15:01.932192456Z
+ id | full_name  |       starts        |  status   
+----+------------+---------------------+-----------
+  6 | Omar Fathy | 2026-12-16 14:00:00 | confirmed
+(1 row)
+
