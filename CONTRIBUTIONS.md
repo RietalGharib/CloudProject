@@ -31,3 +31,5 @@ Replace the evidence paths with commit hashes once the repository exists (`git l
 | Menna Allah Abd El Nasser (23101603) | 2.4 EC2 instance (IMDSv2, hop limit 2, LabInstanceProfile), bootstrap script run, stop/start public-IP procedure | 2026-12-11 | `docs/deployment/ec2-configuration.md`, `docs/deployment/public-ip-procedure.md` |
 | Menna Allah Abd El Nasser (23101603) | 2.5 Network tests (SSH allowed/blocked, 5432 blocked; HTTP pending) | 2026-12-11 | `docs/deployment/network-tests.md` |
 | Menna Allah Abd El Nasser (23101603) | 2.8 Decision record D1 (EC2 vs Fargate) | 2026-12-11 | `docs/decisions/D1-ec2-vs-managed-compute.md` |
+| Rietal Kamal (23101565) | EC2 session runbook: trial run, EBS mount, deploy, T2/T3/T8 and stop/start with evidence commands; commands dry-run locally | 2026-12-12 | `docs/deployment/ec2-session-runbook.md` |
+| Rietal Kamal (23101565) | **Fix in Bundle 1 code (`app/db.py`, Wessam):** close the DB pool at exit, so the app stops in ~1 s instead of ~30 s and crash restarts are immediate | 2026-12-12 | `app/db.py`, `docs/deployment/local-verification.md` |
