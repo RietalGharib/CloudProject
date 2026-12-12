@@ -58,7 +58,7 @@
 
   <!-- Docker Compose -->
   <rect x="430" y="362" width="620" height="258" rx="8" fill="#f5faff" stroke="#2496ed" stroke-width="1.6" stroke-dasharray="6 4"/>
-  <text x="445" y="383" class="ts" fill="#1a6fb3" font-weight="600">Docker Engine + Compose project · network: backend (bridge)</text>
+  <text x="445" y="383" class="ts" fill="#1a6fb3" font-weight="600">Docker Engine + Compose · networks: backend (internal, no internet) + frontend (app only)</text>
 
   <!-- app container -->
   <rect x="450" y="396" width="580" height="92" rx="7" fill="#ffffff" stroke="#2496ed" stroke-width="2"/>
@@ -70,7 +70,7 @@
   <!-- db container -->
   <rect x="450" y="526" width="580" height="80" rx="7" fill="#ffffff" stroke="#2496ed" stroke-width="2"/>
   <text x="468" y="550" class="tb">db <tspan class="t" font-weight="400">· PostgreSQL 16 (official image)</tspan></text>
-  <text x="468" y="571" class="ts">Port 5432 NOT published: reachable only as db:5432 on the Compose network</text>
+  <text x="468" y="571" class="ts">Port 5432 NOT published: reachable only as db:5432 on the internal backend network</text>
   <text x="468" y="590" class="ts">Health check: pg_isready · PGDATA on the EBS bind mount · exclusion constraint</text>
 
   <!-- disks inside EC2 -->
@@ -213,9 +213,9 @@
   <text x="30" y="1126" class="th" fill="#16232b">Data flows</text>
   <g class="ts">
     <text x="30" y="1150"><tspan font-weight="700" fill="#0f6170">1</tspan>  Browser → internet gateway → security group (TCP 80) → app container (Gunicorn on 8000)</text>
-    <text x="30" y="1170"><tspan font-weight="700" fill="#0f6170">2</tspan>  app → db over the Compose network (db:5432); the port is never published on the host</text>
+    <text x="30" y="1170"><tspan font-weight="700" fill="#0f6170">2</tspan>  app → db over the internal Compose network backend (db:5432); the port is never published on the host</text>
     <text x="30" y="1190"><tspan font-weight="700" fill="#0f6170">3</tspan>  PostgreSQL writes its files to the EBS data volume through a bind mount</text>
-    <text x="30" y="1210"><tspan font-weight="700" fill="#0f6170">4</tspan>  app → S3 API over HTTPS with LabRole credentials (upload SOP version, sign download URL)</text>
+    <text x="30" y="1210"><tspan font-weight="700" fill="#0f6170">4</tspan>  app → S3 API over HTTPS via the frontend network, with LabRole credentials (upload SOP version, sign download URL)</text>
     <text x="870" y="1150"><tspan font-weight="700" fill="#0f6170">5</tspan>  Browser fetches the SOP PDF straight from S3 with a short-lived presigned URL</text>
     <text x="870" y="1170"><tspan font-weight="700" fill="#5f6b73">6</tspan>  Admin SSH (TCP 22), allowed only from the team's IP address</text>
     <text x="870" y="1190"><tspan font-weight="700" fill="#5f6b73">7</tspan>  AWS CLI from the admin laptop with temporary credentials (scripts in the repository)</text>

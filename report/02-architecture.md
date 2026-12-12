@@ -10,7 +10,7 @@ In this IaaS model AWS secures the facilities, hardware, hypervisor and network 
 
 | Service | Used for | Why |
 |---|---|---|
-| EC2 (proposed: `t3.small`, Amazon Linux 2023; final choice in Section 3) | Host for the Compose stack | Full control of Docker, mounts and networking (alternatives in D1) |
+| EC2 `biolab-ec2`: `t3.small`, Amazon Linux 2023 (`ami-00be561c77abfcb70`), us-east-1a; sizing in Section 3 | Host for the Compose stack | Full control of Docker, mounts and networking (alternatives in D1) |
 | VPC, subnets, IGW, route tables, SG | Isolated network | We decide exactly which traffic reaches what |
 | IAM `LabInstanceProfile` → `LabRole` | Credentials for instance and containers | Temporary, rotated credentials instead of stored keys; creating roles is blocked in the lab |
 | EBS gp3 volume + snapshots | PostgreSQL data and backups | Block storage a database needs, independent of the root disk (D2) |
@@ -26,7 +26,9 @@ In this IaaS model AWS secures the facilities, hardware, hypervisor and network 
 | Private subnet `biolab-private-a` | `10.0.2.0/24`, us-east-1a. Route table: `10.0.0.0/16 → local` only |
 | Security group `biolab-web-sg` | In: TCP 80 from `0.0.0.0/0` (web app); TCP 22 from the team's IP `/32` (administration); **no rule for 5432**. Out: all (packages, images, S3 API) |
 
-The database is isolated at two independent levels. Its port is never published on the host, so it exists only as `db:5432` on the Compose network, **and** the security group has no rule for it. A mistake in one layer is still covered by the other. Test T6 will record one allowed path (browser → port 80) and two blocked paths (an outside connection to 5432, and SSH from a non-team IP), each with its command, expected result and actual result (Section 5).
+The database is isolated at two independent levels. Its port is never published on the host, so it exists only as `db:5432` on the Compose network, **and** the security group has no rule for it. A mistake in one layer is still covered by the other. Inside the instance, `db` is attached only to the Compose network `backend`, which is marked `internal` and has no route out at all; only `app` is also on a second network, `frontend`, through which its port is published and it reaches S3 and the instance metadata service.
+
+Test T6 records one allowed path (browser → port 80) and two blocked paths (an outside connection to 5432, and SSH from a non-team IP), each with its command, expected result and actual result (Section 5). On the deployed instance, SSH from a non-team IP was refused (pass) and an outside connection to 5432 was refused (preliminary pass, repeated once the database container is running); the browser test runs once the stack is deployed.
 
 The private subnet has no route to the internet gateway and, deliberately, no NAT gateway, which avoids its hourly charge. Resources placed there are unreachable from the internet but also cannot download packages, which is why the Compose stack runs in the public subnet. The private subnet is the documented place for internal resources, for example the database on a second instance as an optional extension.
 
