@@ -43,7 +43,26 @@ def parse(path):
 
 
 def bullets(block):
-    return [l.strip()[2:].strip() for l in block.splitlines() if re.match(r"\s*[-*] ", l)]
+    """List items in a Markdown block, each with its wrapped continuation lines joined on.
+
+    A line continues the current item if it follows it directly, or if it is
+    indented after a blank line (as Markdown renders it). Without this, a bullet
+    written over several lines was cut after its first line.
+    """
+    items, in_item, previous_blank = [], False, False
+    for line in block.splitlines():
+        stripped = line.strip()
+        if re.match(r"\s*[-*] ", line):
+            items.append(stripped[2:].strip())
+            in_item = True
+        elif re.match(r"\s*\d+\. ", line):
+            in_item = False
+        elif stripped and in_item and (not previous_blank or line[:1].isspace()):
+            items[-1] += " " + stripped
+        elif stripped:
+            in_item = False
+        previous_blank = not stripped
+    return items
 
 
 def check(record):
@@ -75,10 +94,20 @@ def check(record):
     return record
 
 
-def first_sentence(text):
-    text = re.sub(r"\*\*|`", "", text.strip())
-    match = re.match(r"(.+?[.!?])(\s|$)", text, re.S)
-    return (match.group(1) if match else text).replace("\n", " ")
+def first_sentence(text, min_chars=25):
+    """The first sentence of text, extended by the next ones while it is shorter
+    than min_chars (so a choice written as "**D.** It is the only option..." is
+    not summarised as just "D.")."""
+    text = re.sub(r"\*\*|`", "", text.strip()).replace("\n", " ")
+    sentences = re.findall(r".+?[.!?](?=\s|$)", text)
+    if not sentences:
+        return text
+    summary = sentences[0]
+    for sentence in sentences[1:]:
+        if len(summary) >= min_chars:
+            break
+        summary += sentence
+    return summary.strip()
 
 
 def summary_row(record):

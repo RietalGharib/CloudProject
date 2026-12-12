@@ -125,6 +125,23 @@ def add_figure(doc, alt, path, base, figure_no):
     run.font.size = Pt(9.5)
 
 
+BLOCK_START = re.compile(r"\s*([-*] |\d+\. |#|\||```|> |!\[)")
+
+
+def list_item(lines, i, first):
+    """A list item's text with its wrapped continuation lines joined on.
+
+    Returns (text, index of the item's last line). Continuation = the following
+    non-blank lines that don't start a new block. Without this, each wrapped
+    line of a bullet became a separate plain paragraph in Word.
+    """
+    parts = [first.strip()]
+    while i + 1 < len(lines) and lines[i + 1].strip() and not BLOCK_START.match(lines[i + 1]):
+        i += 1
+        parts.append(lines[i].strip())
+    return " ".join(parts), i
+
+
 def convert(doc, markdown, base, state):
     text = re.sub(r"<!--.*?-->", "", markdown, flags=re.S)
     lines = text.splitlines()
@@ -169,16 +186,18 @@ def convert(doc, markdown, base, state):
             add_figure(doc, m.group(1), m.group(2), base, state["figure"])
         elif re.match(r"[-*] ", stripped):
             flush()
-            add_inline(doc.add_paragraph(style="List Bullet"), stripped[2:])
+            item, i = list_item(lines, i, stripped[2:])
+            add_inline(doc.add_paragraph(style="List Bullet"), item)
         elif m := re.match(r"(\d+)\. (.*)", stripped):
             # Numbered by hand: Word's shared "List Number" numbering would keep
             # counting across every list in the document.
             flush()
+            item, i = list_item(lines, i, m.group(2))
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Cm(0.75)
             p.paragraph_format.first_line_indent = Cm(-0.5)
             p.paragraph_format.space_after = Pt(3)
-            add_inline(p, f"{m.group(1)}. {m.group(2)}")
+            add_inline(p, f"{m.group(1)}. {item}")
         elif stripped.startswith("> "):
             flush()
             p = doc.add_paragraph()

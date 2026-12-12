@@ -168,15 +168,30 @@ if [[ -n "$token" ]] && have aws; then
     sg_ids=$(aws ec2 describe-instances --region "$region" --instance-ids "$instance_id" \
         --query 'Reservations[0].Instances[0].SecurityGroups[].GroupId' --output text 2>/dev/null)
     if [[ -n "$sg_ids" ]]; then
+        # A rule "covers" a port if it is an All-traffic rule (IpProtocol -1, which
+        # has no FromPort/ToPort) or its port range includes the port.
+        covers() { printf "IpProtocol=='-1' || (FromPort<=\`%s\` && ToPort>=\`%s\`)" "$1" "$1"; }
+        # IPv4 and IPv6 sources of every inbound rule that covers port $1.
+        sources() {
+            aws ec2 describe-security-groups --region "$region" --group-ids $sg_ids \
+                --query "SecurityGroups[].IpPermissions[?$(covers "$1")][].[IpRanges[].CidrIp, Ipv6Ranges[].CidrIpv6][][]" \
+                --output text 2>/dev/null | tr '\t' ' '
+        }
         db_rules=$(aws ec2 describe-security-groups --region "$region" --group-ids $sg_ids \
-            --query 'SecurityGroups[].IpPermissions[?FromPort<=`5432` && ToPort>=`5432`][]' --output text 2>/dev/null)
+            --query "SecurityGroups[].IpPermissions[?$(covers 5432)][]" --output text 2>/dev/null)
         if [[ -z "$db_rules" ]]; then PASS "no security-group rule opens port 5432"
-        else FAIL "no security-group rule opens port 5432" "remove the inbound 5432 rule from $sg_ids"; fi
-        open_ssh=$(aws ec2 describe-security-groups --region "$region" --group-ids $sg_ids \
-            --query 'SecurityGroups[].IpPermissions[?FromPort==`22`].IpRanges[].CidrIp' --output text 2>/dev/null)
-        if [[ "$open_ssh" == *"0.0.0.0/0"* ]]; then FAIL "SSH is limited to the team's IP" "22 is open to 0.0.0.0/0; restrict it to <your IP>/32"
+        else FAIL "no security-group rule opens port 5432" "remove the inbound rule that covers 5432 (a 5432 rule, a port range or an All-traffic rule) from $sg_ids"; fi
+
+        open_ssh=$(sources 22)
+        if [[ "$open_ssh" == *"0.0.0.0/0"* || "$open_ssh" == *"::/0"* ]]; then FAIL "SSH is limited to the team's IP" "22 is open to the whole internet ($open_ssh); restrict it to <your IP>/32"
         elif [[ -n "$open_ssh" ]]; then PASS "SSH is limited to: $open_ssh"
         else PASS "no SSH rule (port 22 closed)"; fi
+
+        # Contract §1: the web app is public, so anyone (including the graders'
+        # browsers during the demo) can reach it. A /32 here works only for one IP.
+        open_http=$(sources 80)
+        if [[ "$open_http" == *"0.0.0.0/0"* ]]; then PASS "port 80 is open to the internet (0.0.0.0/0)"
+        else FAIL "port 80 is open to the internet (0.0.0.0/0)" "port 80 allows only: ${open_http:-nothing}; add inbound TCP 80 from 0.0.0.0/0 (contracts §1)"; fi
     else
         SKIP "security-group checks" "could not read the instance's security groups"
     fi
