@@ -1,0 +1,9 @@
+# MCP server (bonus). Pinned so every build installs the same versions.
+mcp==2.3.0
+mcp-types==2.3.0
+httpx2==2.18.1
+uvicorn==0.57.0
+starlette==1.10.0
+pydantic==2.14.4
+# IANA time zone data for zoneinfo; the slim image has none.
+tzdata==2026.6

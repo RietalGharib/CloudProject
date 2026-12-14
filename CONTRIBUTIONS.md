@@ -68,3 +68,4 @@ git log --oneline -- <path>
 Do not record unverified commit hashes or mark pending runtime tests as completed.
 
 Task 6.3 owns the final contribution table.
+| Rietal Kamal (23101565) | **Bonus (team-wide, taken on by Bundle 4): MCP server, part 1.** Per-user API tokens (hashed, CLI create/list/revoke) and JSON endpoints in the app; MCP server container with 7 typed tools (5 read, 2 write), bearer-token auth (401), per-user scoping through the app, tool-call logging, no database access; optional Compose profile `bonus`. 15 new tests (76 total); end-to-end MCP client test passed locally | 2026-12-14 | `mcp_server/`, `app/api_tokens.py`, `app/bookings/api.py`, `db/migrations/001_api_tokens.sql`, `tests/test_api_tokens.py`, `docs/bonus/mcp-design.md` |

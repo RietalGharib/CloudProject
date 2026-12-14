@@ -1,0 +1,75 @@
+# Bonus: MCP server design
+
+Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: MCP server done and tested locally; HTTPS deployment, in-app agent, Claude/Codex connection and video pending
+
+The bonus guide asks for an MCP server with at least three tools on real data, reachable over HTTPS with token
+authentication, used by an AI agent inside the app and by Claude and Codex. This page covers the server.
+
+## Architecture
+
+```
+Claude (custom connector) ─┐
+Codex (MCP client) ────────┼─ HTTPS :443 ─> reverse proxy ─> mcp:8001 /mcp ──> app:8000 /api/... ──> db:5432
+In-app AI agent (Gemini) ──┘                (TLS, later)    (frontend net)    (frontend+backend)   (backend net)
+```
+
+- **The MCP server never touches the database.** It is on the `frontend` network only, so it can't even resolve the
+  name `db` (tested). Every tool calls the app's JSON API **with the caller's own token**, so the app's existing
+  rules decide everything: roles, ownership, the SOP gate, overlap checks.
+- **Optional:** the `mcp` service is in the Compose profile `bonus`. Without `--profile bonus` nothing changes,
+  so the core project never depends on the bonus.
+- Same image pattern as the app (D3): multi-stage, `python:3.13-slim`, non-root (uid 10002), read-only filesystem,
+  `no-new-privileges`, health check on `/healthz`.
+- Streamable HTTP in stateless JSON mode: no server-side sessions, so restarts and the proxy don't break clients.
+
+## Tools
+
+| Tool | Kind | Inputs | What it does |
+|---|---|---|---|
+| `whoami` | read | none | Name, email and role of the token's user |
+| `list_equipment` | read | none | Active devices; for students also `sop_state` (acknowledged / required / stale / none) |
+| `get_day_schedule` | read | `equipment_id` int ≥ 1, `date` YYYY-MM-DD | Opening hours and bookings on one day (students don't see who booked) |
+| `find_free_slots` | read | `equipment_id`, `date`, `duration_minutes` 15–480, multiple of 15 | Start times free for the whole duration, after now |
+| `list_my_bookings` | read | none | The caller's upcoming bookings and recent history (students) |
+| `book_equipment` | **write** | `equipment_id`, `date`, `start_time` HH:MM on a 15-min step, `duration_minutes`, `purpose` ≤ 500 chars | Creates a confirmed booking |
+| `cancel_booking` | **write** | `booking_id` int ≥ 1, `reason` ≤ 500 chars | Cancels; students only their own, technicians any with a reason |
+
+Read tools carry `readOnlyHint`, `cancel_booking` carries `destructiveHint`, so clients can ask before running them.
+
+**Deliberately not a tool: acknowledging an SOP.** Confirming you have read a safety procedure must be done by the
+person on the SOP page, not by an AI on their behalf. If `sop_state` is `required` or `stale`, the tools tell the user
+to acknowledge it on the website first.
+
+## Authentication and access control
+
+- Every request needs `Authorization: Bearer <token>`. No token or a wrong one: **HTTP 401** before any tool runs.
+- Tokens are **per user**: `flask --app wsgi create-token <email> --label <client>`. A token acts as exactly that user
+  with that user's role. One student's token can't see or cancel another student's bookings (tested both in
+  `tests/test_api_tokens.py` and through the MCP server).
+- Only a SHA-256 hash of each token is stored (table `api_tokens`); the token is printed once. `list-tokens` and
+  `revoke-token <id>` manage them; revocation works immediately.
+- Tokens work on `/api/...` only, never on the HTML pages. Token requests need no CSRF token (no cookie is involved);
+  cookie requests still do.
+- Inputs are validated twice: by the typed schemas above, then by the app's business rules.
+- Every tool call is logged as `tool=<name> caller=<email> status=<http status>`. Tokens are never logged (checked).
+- Host-header checking (DNS-rebinding protection) is on; allowed hosts come from `MCP_ALLOWED_HOSTS`.
+
+## Run it locally
+
+```bash
+docker compose -f compose.yaml -f compose.local.yaml --profile bonus up -d --build
+# existing local databases only: add the token table
+docker compose -f compose.yaml -f compose.local.yaml exec -T db psql -U biolab -d biolab < db/migrations/001_api_tokens.sql
+docker compose -f compose.yaml -f compose.local.yaml exec app flask --app wsgi create-token student.omar@biolab.test --label local-test
+```
+
+The server is then at `http://127.0.0.1:8001/mcp` (local only, no HTTPS).
+
+## Still to do
+
+1. **HTTPS on EC2:** a domain or subdomain pointing at the instance, a reverse proxy (for example Caddy, which gets a
+   free certificate automatically) publishing port 443, and port 443 opened in `biolab-web-sg`. The URL must be
+   `https://<domain>/mcp` on port 443.
+2. **In-app AI agent** using the Gemini free tier, discovering its tools from this server (not hard-coded).
+3. **Claude** custom connector and **Codex** configuration, both with a token in the `Authorization` header.
+4. README section, architecture diagram and the demo video (agent, Claude, Codex, one 401).

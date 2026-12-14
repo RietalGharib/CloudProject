@@ -7,6 +7,12 @@ On EC2, inside the running app container:
     docker compose exec app flask --app wsgi list-users
 Passwords are prompted for (hidden, typed twice) and never echoed or logged.
 For scripts, BIOLAB_PASSWORD can supply the password instead of the prompt.
+
+API tokens for the MCP server (bonus), one per user and client:
+    docker compose exec app flask --app wsgi create-token student.omar@biolab.test --label claude-connector
+    docker compose exec app flask --app wsgi list-tokens student.omar@biolab.test
+    docker compose exec app flask --app wsgi revoke-token 3
+A token is printed once and never stored in readable form.
 """
 import functools
 
@@ -15,7 +21,7 @@ from flask import current_app
 from psycopg import errors
 from werkzeug.security import generate_password_hash
 
-from app import db
+from app import api_tokens, db
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -102,3 +108,51 @@ def init_app(app):
         for r in rows:
             click.echo(f"{r['id']:>4}  {r['role']:<10}  {r['email']:<32}  {r['full_name']}")
         click.echo(f"{len(rows)} account(s).")
+
+    @app.cli.command("create-token")
+    @click.argument("email")
+    @click.option("--label", required=True, help='What the token is for, e.g. "claude-connector" or "codex".')
+    @closes_pool
+    def create_token(email, label):
+        """Create an API token that acts as this user (printed once)."""
+        email = email.strip().lower()
+        with db.transaction() as conn:
+            user = conn.execute("SELECT id, role::text AS role FROM users WHERE email = %s", (email,)).fetchone()
+            if user is None:
+                raise click.ClickException(f"No account with email {email}.")
+            try:
+                token_id, token = api_tokens.create_token(conn, user_id=user["id"], label=label)
+            except ValueError as error:
+                raise click.ClickException(str(error)) from None
+        current_app.logger.info("Created API token %s (%s) for %s", token_id, label.strip(), email)
+        click.echo(f"Token {token_id} for {email} ({user['role']}), label {label.strip()!r}:")
+        click.echo(token)
+        click.echo("Store it now (password manager or the client's secret setting): it is not shown again.")
+
+    @app.cli.command("list-tokens")
+    @click.argument("email")
+    @closes_pool
+    def list_tokens(email):
+        """List a user's API tokens (ids and labels only; tokens are never shown again)."""
+        email = email.strip().lower()
+        with db.transaction() as conn:
+            user = conn.execute("SELECT id FROM users WHERE email = %s", (email,)).fetchone()
+            if user is None:
+                raise click.ClickException(f"No account with email {email}.")
+            rows = api_tokens.tokens_for_user(conn, user["id"])
+        for r in rows:
+            state = f"revoked {r['revoked_at']:%Y-%m-%d}" if r["revoked_at"] else "active"
+            used = f"{r['last_used_at']:%Y-%m-%d %H:%M}" if r["last_used_at"] else "never"
+            click.echo(f"{r['id']:>4}  {r['label']:<24}  {state:<20}  last used {used}")
+        click.echo(f"{len(rows)} token(s).")
+
+    @app.cli.command("revoke-token")
+    @click.argument("token_id", type=int)
+    @closes_pool
+    def revoke_token(token_id):
+        """Revoke an API token by id (see list-tokens). Takes effect immediately."""
+        with db.transaction() as conn:
+            if not api_tokens.revoke_token(conn, token_id):
+                raise click.ClickException(f"No active token with id {token_id}.")
+        current_app.logger.info("Revoked API token %s", token_id)
+        click.echo(f"Token {token_id} revoked.")
