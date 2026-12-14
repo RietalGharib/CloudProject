@@ -1,9 +1,12 @@
+
 # VPC and Networking Configuration
 
 **Project:** BioLab Portal  
 **Course:** CSE363  
 **Task:** 2.2 - VPC and Networking  
-**Status:** Created, Configured and Verified - Runtime Validation Pending
+**Status:** Infrastructure Verified - Final Runtime Validation Pending  
+**Initial Verification Date:** 2026-12-11  
+**Last Updated:** 2026-12-14
 
 ## 1. VPC Configuration
 
@@ -149,6 +152,49 @@ IPv4 address.
 | Security Group ID | sg-05371a44031c388e2 |
 | Administrative Access | AWS SSM Session Manager |
 
+### Security Group Access Policy
+
+The active security group controls
+network access to the EC2 instance.
+
+| Traffic | Protocol | Port | Source | Policy |
+|---|---|---|---|---|
+| HTTP | TCP | 80 | 0.0.0.0/0 | Public access allowed |
+| SSH | TCP | 22 | Authorized administrator IPv4 /32 | Restricted |
+| PostgreSQL | TCP | 5432 | No inbound rule | External access not permitted |
+
+HTTP access was initially restricted
+to an authorized public IPv4 address
+on December 11, 2026.
+
+On December 14, 2026, the HTTP inbound
+rule was updated to allow connections
+from all IPv4 addresses.
+
+The SSH source restriction was retained.
+
+No inbound rule was added for PostgreSQL.
+
+The updated inbound rules were
+successfully saved and verified in
+the AWS Management Console.
+
+The updated access policy aligns with
+the team integration contract.
+
+No VPC, subnet, route table, or Internet
+Gateway changes were made as part of
+this security group update.
+
+Public HTTP access does not grant
+authenticated application privileges.
+
+Application authentication and role-based
+authorization must protect restricted
+application functionality.
+
+### Docker Compose Network
+
 The planned Docker Compose deployment
 runs two services:
 
@@ -181,18 +227,26 @@ VPC (10.0.0.0/16)
     |       |
     |       Security Group (biolab-web-sg)
     |       |
+    |       +-- HTTP TCP 80: Public IPv4 access
+    |       +-- SSH TCP 22: Authorized IPv4 /32
+    |       +-- TCP 5432: No inbound rule
+    |       |
     |       EC2 Instance (biolab-ec2)
     |       |
     |       Docker Compose Network (Planned)
     |           |
-    |           +-- Flask Application
-    |           +-- PostgreSQL Database
+    |           +-- Flask Application (8000)
+    |           +-- PostgreSQL Database (5432)
     |
     +-- Private Subnet (10.0.2.0/24)
             |
             Reserved for future resources
             No default internet route
 ```
+
+The diagram represents the implemented
+AWS infrastructure and the planned
+application container configuration.
 
 ### Public IPv4 Management
 
@@ -203,7 +257,26 @@ session was started.
 
 The EC2 instance ID remained unchanged.
 
-The observed address change is documented
+A controlled EC2 stop/start operation
+was also successfully performed on
+December 11, 2026.
+
+| Parameter | Recorded Result |
+|---|---|
+| Previous Public IPv4 | 100.31.152.158 |
+| New Public IPv4 | 3.91.76.67 |
+| Private IPv4 | 10.0.1.59 - Unchanged |
+| Instance Identity | Unchanged |
+| Public IPv4 Changed | Yes |
+
+These public IPv4 addresses represent
+historical observations.
+
+The current public IPv4 address must
+be confirmed before deployment and
+runtime connectivity testing.
+
+The observed address changes are documented
 in docs/deployment/public-ip-procedure.md.
 
 ## 7. Resource Tagging
@@ -228,6 +301,9 @@ have the expected Name and Project tags.
 Resource tagging supports identification,
 CLI automation, and project cleanup.
 
+Resource tagging was verified on
+December 11, 2026.
+
 ## 8. Design Rationale
 
 - A custom VPC provides a dedicated
@@ -251,6 +327,18 @@ CLI automation, and project cleanup.
 - The active security group controls
   permitted connections to the EC2 instance.
 
+- Public HTTP access supports the
+  application accessibility requirement
+  defined by the integration contract.
+
+- Restricting SSH access to an authorized
+  administrator IPv4 address reduces
+  unnecessary administrative exposure.
+
+- Keeping PostgreSQL inaccessible from
+  external networks protects the database
+  from direct external connections.
+
 - Avoiding a NAT Gateway reduces
   unnecessary infrastructure costs.
 
@@ -270,12 +358,28 @@ CLI automation, and project cleanup.
   future resources.
 - The automatically assigned public IPv4
   address may change after stop/start.
-- Application-level connectivity and
+- HTTP traffic is not encrypted.
+- Port 80 permits connections from
+  all IPv4 addresses.
+- Outbound IPv4 traffic is unrestricted.
+- Final application-level connectivity and
   database isolation remain unverified.
+
+Only synthetic data and dedicated demo
+accounts should be used over HTTP.
+
+Real passwords, personal information,
+and sensitive data must not be transmitted
+over unencrypted HTTP.
+
+HTTPS should be implemented before
+production use.
 
 ## 10. Validation and Evidence
 
-**Verification Date:** 2026-12-11
+**Initial Verification Date:** 2026-12-11
+
+**Inbound Rule Update Verification Date:** 2026-12-14
 
 **Environment:** AWS Academy Learner Lab
 
@@ -288,7 +392,7 @@ CLI automation, and project cleanup.
 | Public subnet configuration | Verified |
 | Private subnet configuration | Verified |
 | Public IPv4 auto-assignment | Verified |
-| Private IPv4 auto-assignment disabled | Verified |
+| Private subnet public IPv4 auto-assignment disabled | Verified |
 | Public route table | Verified |
 | Private route table | Verified |
 | Main route table | Verified |
@@ -299,19 +403,33 @@ CLI automation, and project cleanup.
 | VPC Resource Map | Verified |
 | EC2 launch in public subnet | Verified |
 | EC2 security group association | Verified |
-| Security group inbound rules | Verified |
-| Security group outbound rules | Verified |
-| EC2 status checks | 3/3 Passed |
+| Security group inbound rules | Updated and Verified |
+| Public HTTP inbound rule | Verified on 2026-12-14 |
+| Restricted SSH inbound rule | Verified on 2026-12-14 |
+| No PostgreSQL inbound rule | Verified on 2026-12-14 |
+| Security group outbound rules | Verified on 2026-12-11 |
+| EC2 status checks | 3/3 Passed on 2026-12-11 |
 | SSM administrative connectivity | Successful |
 | Outbound package downloads | Successful |
 | EC2 bootstrap execution | Successful |
-| Docker service availability | Active |
+| Docker service availability | Active at last verification |
 | Public IPv4 address change | Observed |
+| Controlled EC2 stop/start | Passed |
 | HTTP connectivity | Pending |
-| Authorized SSH connectivity | Pending |
-| Unauthorized SSH blocking | Pending |
-| External PostgreSQL blocking | Pending |
+| Authorized SSH connectivity | Pass |
+| Unauthorized SSH blocking | Pass |
+| External PostgreSQL blocking | Preliminary Pass |
 | Docker network isolation | Pending |
+
+The original infrastructure configuration
+was verified on December 11, 2026.
+
+The security group inbound configuration
+was updated and verified on December 14, 2026.
+
+The remaining infrastructure settings
+were not independently revalidated
+during the December 14 update.
 
 ### VPC Resource Map Verification
 
@@ -330,12 +448,50 @@ The AWS VPC Resource Map confirms:
 The observed configuration matches
 the documented network design.
 
+### Preliminary Network Connectivity Results
+
+The following connectivity tests were
+performed on December 11, 2026,
+before application deployment.
+
+| Test | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| Authorized SSH - TCP 22 | Allowed | TCP connection succeeded | Pass |
+| Unauthorized SSH - TCP 22 | Blocked | TCP connection failed | Pass |
+| External PostgreSQL - TCP 5432 | Blocked | TCP connection failed | Preliminary Pass |
+| Authorized SSH after EC2 stop/start | Allowed | TCP connection succeeded | Pass |
+| Public HTTP - TCP 80 | Allowed after deployment | Not tested | Pending |
+
+The SSH tests demonstrate TCP
+connectivity behavior and do not
+verify SSH authentication.
+
+The PostgreSQL result is preliminary
+because the database container had
+not yet been deployed.
+
+The PostgreSQL connectivity test must
+be repeated after database deployment.
+
+The historical network tests were
+performed before the HTTP access
+policy was updated on December 14, 2026.
+
+The final network configuration should
+be validated again after deployment.
+
+Detailed commands, expected results,
+actual results, and test evidence are
+documented in:
+
+docs/deployment/network-tests.md
+
 ### Configuration Evidence
 
 AWS Management Console screenshots
 document the networking configuration.
 
-Additional evidence filenames:
+Evidence filenames:
 
 - vpc-resource-map.png
 - vpc-tags.png
@@ -346,38 +502,92 @@ Additional evidence filenames:
 - internet-gateway-tags.png
 - security-group-tags.png
 - security-group-inbound.png
+- security-group-inbound-updated.png
 - security-group-outbound.png
 - ec2-tags.png
 
-Account identifiers and personal
-information should be redacted before
-publishing screenshots.
+The original security-group-inbound.png
+documents the initial restricted
+HTTP and SSH configuration.
+
+The security-group-inbound-updated.png
+documents the updated public HTTP
+and restricted SSH configuration
+verified on December 14, 2026.
+
+### Runtime Evidence
+
+The following evidence was collected
+during preliminary network testing
+and controlled EC2 stop/start verification:
+
+- ssh-authorized-allowed.png
+- ssh-unauthorized-blocked.png
+- postgresql-external-blocked.png
+- ssh-after-restart.png
+- ec2-post-restart-verification.png
+
+Evidence filenames and storage locations
+must be confirmed before final submission.
+
+Account identifiers, personal information,
+and authorized administrator IP addresses
+should be redacted before publishing
+screenshots.
+
+No credentials or private keys should
+be included in the evidence.
 
 ### Pending Runtime Evidence
 
-- Authorized HTTP connectivity results.
-- Authorized SSH connectivity results.
-- Unauthorized SSH blocking results.
-- External PostgreSQL blocking results.
-- Docker network configuration.
+- Public HTTP connectivity from an
+  external network.
+- Successful application HTTP response.
+- Application health endpoint verification.
+- Final authorized SSH connectivity.
+- Final unauthorized SSH blocking.
+- External PostgreSQL blocking after
+  database deployment.
+- Actual Docker network configuration.
+- Verification that PostgreSQL port 5432
+  is not published to the EC2 host.
+- Final T1 and T6 network evidence.
 
-Formal network connectivity tests
-will be performed under Task 2.5.
+Formal network connectivity validation
+will be completed under Task 2.5.
 
 Successful outbound connectivity and
 SSM access do not replace the required
 inbound connectivity and blocking tests.
 
+Security group configuration verification
+does not establish actual application
+availability.
+
 ## 11. Integration References
 
 - docs/integration/contracts.md
+- docs/integration/integration-review.md
 - docs/deployment/ec2-configuration.md
 - docs/deployment/security-groups.md
 - docs/deployment/network-tests.md
 - docs/deployment/public-ip-procedure.md
 - scripts/bootstrap_ec2.sh
 - scripts/deploy.sh
+- scripts/integration_check.sh
 - compose.yaml
+
+The updated network access policy
+aligns with the integration contract:
+
+- Public HTTP access on TCP port 80.
+- Restricted SSH access on TCP port 22.
+- No external PostgreSQL inbound rule.
+- Internal Docker Compose communication
+  between the application and database.
+
+The previous HTTP access discrepancy
+was resolved on December 14, 2026.
 
 ## 12. Deployment Status
 
@@ -386,7 +596,7 @@ subnets, route tables, and Internet
 Gateway have been successfully created.
 
 The networking configuration and subnet
-associations have been verified through
+associations were verified through
 the AWS Management Console.
 
 The VPC Resource Map confirms the
@@ -400,7 +610,7 @@ launched in the public subnet and
 associated with biolab-web-sg.
 
 The instance passed all three AWS
-status checks.
+status checks during initial verification.
 
 Administrative access through AWS
 Systems Manager Session Manager
@@ -413,13 +623,50 @@ and Docker plugin downloads.
 The EC2 bootstrap script was executed
 successfully.
 
+The controlled EC2 stop/start operation
+confirmed public IPv4 reassignment,
+instance identity persistence, and
+Docker tooling availability.
+
+Preliminary network connectivity
+tests were successfully performed.
+
+On December 14, 2026, the HTTP inbound
+rule was updated to allow public
+IPv4 access from 0.0.0.0/0.
+
+SSH access remains restricted to an
+authorized administrator IPv4 /32.
+
+No inbound PostgreSQL rule is configured.
+
+The updated inbound rules were
+successfully saved and verified in
+the AWS Management Console.
+
+The team GitHub repository is now
+available and was successfully cloned
+to the local development computer.
+
+The repository has not yet been
+deployed to the EC2 instance.
+
 Task 2.2 infrastructure configuration
 and configuration evidence are complete.
 
-Application deployment is awaiting
-the final team repository and the
-EBS data volume configuration.
+Task 2.3 security group configuration
+is complete.
 
-Formal network connectivity tests
-and application-level network
-validation remain pending.
+Task 2.5 network validation is
+partially complete.
+
+Task 2.6 public IPv4 and controlled
+stop/start verification are complete.
+
+Application deployment remains pending
+until the required Bundle 3 storage
+configuration is completed.
+
+Final application-level network
+validation, database isolation,
+and T1 and T6 evidence remain pending.

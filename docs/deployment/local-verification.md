@@ -30,3 +30,121 @@ These are the **local** runs of T2, T3 and T8 for the Week 13 checkpoint. The sa
 1. T3 again with the data on the EBS bind mount `/mnt/biolab-data/pgdata`.
 2. **EC2 stop/start:** book a slot, stop the instance from the console, start it, note the new public IP, open My bookings. Requires `/etc/fstab` to mount the volume by UUID with `nofail` (task 3.3), otherwise the database starts on an empty directory.
 3. Save the outputs under `evidence/T2`, `evidence/T3`, `evidence/T8`.
+
+
+---
+
+## Bundle 2 - Local Authentication Verification (Task 2.7)
+
+**Tested by:** Menna Allah Abd El Nasser (23101603)  
+**Date:** 2026-12-14  
+**Environment:** Windows, Docker Desktop, local Compose stack  
+**Status:** Local verification passed; EC2 verification pending.
+
+### 1. Local deployment and health checks
+
+The application was deployed locally using:
+
+```bash
+docker compose -f compose.yaml -f compose.local.yaml up -d --build
+```
+
+Both application and PostgreSQL containers started successfully and passed their health checks.
+
+| Check | Expected | Actual | Result |
+|---|---|---|---|
+| Application container | Running and healthy | Running and healthy | PASS |
+| PostgreSQL container | Running and healthy | Running and healthy | PASS |
+| Application port | Local access on port 8080 | 127.0.0.1:8080 mapped to container port 8000 | PASS |
+| Database exposure | No published database port | Internal port 5432 only | PASS |
+| Health endpoint | HTTP 200 with database status OK | HTTP 200, `{"database":"ok","status":"ok"}` | PASS |
+
+### 2. Manual authentication tests
+
+All authentication tests used the standard email and password login form, not the development login shortcut.
+
+| ID | Test | Expected | Actual | Result |
+|---|---|---|---|---|
+| AUTH-01 | Incorrect password | Reject login with a generic error | Incorrect email or password message displayed | PASS |
+| AUTH-02 | Student login | Valid student can sign in | Student successfully accessed the equipment booking page | PASS |
+| AUTH-03 | Logout | End session and return to login | Signed-out confirmation displayed | PASS |
+| AUTH-04 | Unauthenticated access to `/bookings` | Redirect to login | Redirected to login with a next parameter | PASS |
+| AUTH-05 | Technician login and role restrictions | Technician can access permitted pages but not student-only functionality | Technician identity displayed, restricted access returned 403, and lab schedule opened successfully | PASS |
+| AUTH-06 | Repeated failed login attempts | Temporarily throttle further attempts | Too many failed sign-in attempts message displayed | PASS |
+
+**Manual test summary:** 6 passed out of 6.
+
+### 3. Automated authentication tests
+
+A separate PostgreSQL 16 container named `biolab-pg` was created for automated testing.
+
+The dedicated database `biolab_test` was accessed through localhost port 55432. This isolated the destructive test fixtures from the running application's database.
+
+A Python virtual environment was created, and dependencies were installed from `requirements.txt` and `requirements-dev.txt`.
+
+Test command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_auth.py -v
+```
+
+| Metric | Actual result |
+|---|---|
+| Python version | 3.13.12 |
+| Pytest version | 9.2.0 |
+| Tests collected | 20 |
+| Tests passed | 20 |
+| Tests failed | 0 |
+| Pass rate | 100% |
+| Execution time | 4.27 seconds |
+
+Actual terminal output:
+
+```text
+collected 20 items
+
+tests\test_auth.py .................... [100%]
+
+20 passed in 4.27s
+```
+
+The automated tests cover credential validation, session handling, safe redirects, CSRF protection, logout, login throttling, development login controls, and user-management commands.
+
+No authentication source-code changes were required to pass these tests.
+
+### 4. Security observations and limitations
+
+- The local application is bound to the loopback interface.
+- The application database is not published to the host.
+- Automated tests use a separate test database.
+- Development login is enabled by the local Compose override only; EC2 deployment must keep it disabled.
+- Authentication errors do not disclose whether an email address exists.
+- Login throttling is implemented in memory per Gunicorn worker, rather than through a shared distributed rate limiter.
+- The automated tests verify the throttling threshold, but the manual browser test did not record the exact attempt count or HTTP 429 response.
+- Local results do not establish successful authentication on EC2.
+
+### 5. Evidence references
+
+Suggested screenshot filenames for the local verification evidence:
+
+- `local-containers-healthy.png`
+- `local-health-check.png`
+- `local-login-wrong-password.png`
+- `local-student-login-success.png`
+- `local-logout-success.png`
+- `local-protected-page-redirect.png`
+- `local-technician-access-forbidden.png`
+- `local-technician-login-success.png`
+- `local-login-throttling.png`
+- `local-auth-automated-tests.png`
+
+### 6. Remaining EC2 verification
+
+- [ ] Deploy the application on the configured EC2 instance.
+- [ ] Verify application and database container health.
+- [ ] Confirm development login is disabled.
+- [ ] Verify student and technician authentication.
+- [ ] Verify role-based access restrictions.
+- [ ] Capture final EC2 evidence.
+
+**Conclusion:** Local authentication verification passed successfully, with 6/6 manual scenarios and 20/20 automated tests passing. Final EC2 verification remains pending.
