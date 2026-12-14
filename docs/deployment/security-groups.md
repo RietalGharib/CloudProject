@@ -1,9 +1,11 @@
+
 # Security Group Configuration
 
 **Project:** BioLab Portal  
 **Course:** CSE363  
 **Task:** 2.3 - Security Groups  
-**Status:** Created, Configured, Associated and Verified - Runtime Validation Pending
+**Status:** Created, Configured, Associated and Verified - Application Runtime Validation Pending  
+**Last Updated:** 2026-12-14
 
 ## 1. Security Group Details
 
@@ -23,31 +25,29 @@
 
 | Type | Protocol | Port | Source | Status |
 |---|---|---|---|---|
-| HTTP | TCP | 80 | Authorized public IPv4 address (/32) | Verified |
+| HTTP | TCP | 80 | 0.0.0.0/0 | Verified |
 | SSH | TCP | 22 | Authorized administrator public IPv4 address (/32) | Verified |
 
-Both inbound rules are restricted
-to the same authorized public IPv4
-address using a /32 CIDR.
+The active security group contains exactly two inbound rules.
 
-The active security group contains
-exactly two inbound rules.
+HTTP access is permitted from all IPv4 addresses to support public access to the BioLab Portal.
 
-No inbound rule is configured for
-PostgreSQL port 5432.
+SSH access remains restricted to an authorized administrator public IPv4 address using a /32 CIDR.
 
-Neither HTTP nor SSH is open to
-0.0.0.0/0.
+No inbound rule is configured for PostgreSQL port 5432.
 
-All other new inbound connections are
-implicitly denied by this security group
-unless explicitly permitted.
+All other new inbound connections are implicitly denied by this security group unless explicitly permitted.
 
-The actual rules were verified in the
-AWS Management Console on 2026-12-11.
+The updated inbound rules were successfully saved and verified in the AWS Management Console on 2026-12-14.
 
-The authorized source IP is omitted
-from this document for privacy.
+The authorized administrator source IP is omitted from this document for privacy.
+
+### Configuration Change History
+
+| Date | Change |
+|---|---|
+| 2026-12-11 | HTTP and SSH initially restricted to an authorized public IPv4 address (/32). |
+| 2026-12-14 | HTTP source updated to 0.0.0.0/0 to align with the integration contract. SSH restriction retained. |
 
 ## 3. Outbound Rules
 
@@ -55,11 +55,9 @@ from this document for privacy.
 |---|---|---|---|---|
 | All traffic | All | All | 0.0.0.0/0 | Verified |
 
-The active security group contains
-one outbound rule.
+The active security group contains one outbound rule, as verified on 2026-12-11.
 
-The default outbound rule is retained
-to support:
+The default outbound rule is retained to support:
 
 - Package installation.
 - Docker installation.
@@ -68,70 +66,49 @@ to support:
 - Required external service access.
 - AWS Systems Manager connectivity.
 
-Outbound access does not automatically
-permit unsolicited inbound connections.
+Outbound access does not automatically permit unsolicited inbound connections.
 
 ## 4. Rule Rationale
 
 ### HTTP Access - Port 80
 
-Allows authorized users to access the
-BioLab Portal through a web browser.
+Allows users to access the BioLab Portal through a web browser.
 
-The planned Docker Compose configuration
-maps host port 80 to application
-container port 8000.
+The planned Docker Compose configuration maps host port 80 to application container port 8000.
 
-HTTP access is restricted to an authorized
-public IPv4 address using a /32 CIDR.
+HTTP access is permitted from 0.0.0.0/0 to support public web access and comply with the project integration contract.
 
-This restriction limits unnecessary
-internet exposure during the academic
-deployment.
+Public network access does not grant authenticated application privileges. Application authentication and role-based authorization must control access to protected functionality.
 
-Additional authorized users can be added
-after coordination with the project team.
+HTTP connectivity and application access will be verified after deployment.
 
 ### SSH Access - Port 22
 
-Allows authorized administrators to
-manage the EC2 instance remotely.
+Allows authorized administrators to manage the EC2 instance remotely.
 
-SSH access is restricted to an authorized
-public IPv4 address using a /32 CIDR.
+SSH access is restricted to an authorized public IPv4 address using a /32 CIDR.
 
 SSH must never be opened to 0.0.0.0/0.
 
-Authorized SSH authentication is also
-required for successful login.
+Authorized SSH authentication is also required for successful login.
 
-Administrative access has been successfully
-established using AWS Systems Manager
-Session Manager.
+Administrative access has been successfully established using AWS Systems Manager Session Manager.
 
-SSM access does not require an inbound
-SSH rule and does not replace SSH
-connectivity validation.
+SSM access does not require an inbound SSH rule and does not replace SSH connectivity validation.
 
 ### Database Protection - Port 5432
 
-PostgreSQL is designed to communicate
-with the Flask application through the
-internal Docker Compose network.
+PostgreSQL is designed to communicate with the Flask application through the internal Docker Compose network.
 
-Port 5432 must not be published to
-the EC2 host.
+Port 5432 must not be published to the EC2 host.
 
-No inbound security group rule allows
-external access to PostgreSQL.
+No inbound security group rule allows external access to PostgreSQL.
 
-The actual Docker port configuration
-will be verified after deployment.
+The actual Docker port configuration will be verified after deployment.
 
 ## 5. Resource Tagging
 
-The following tags were verified
-in the AWS Management Console:
+The following tags were verified in the AWS Management Console:
 
 | Key | Value | Status |
 |---|---|---|
@@ -140,93 +117,89 @@ in the AWS Management Console:
 
 Verification date: 2026-12-11.
 
-These tags support resource identification,
-CLI automation, and project cleanup.
+These tags support resource identification, CLI automation, and project cleanup.
 
 ## 6. Security Principles
 
-- Restrict administrative access.
-- Restrict web access to authorized sources.
+- Restrict administrative access to authorized sources.
+- Expose only the required public web port.
 - Do not expose database ports.
+- Enforce application authentication and role-based authorization.
 - Use authorized SSH authentication.
 - Never share private keys or credentials.
-- Review rules when authorized IPs change.
+- Review rules when authorized administrator IPs change.
 - Apply the principle of least privilege.
 - Security groups are stateful.
 
-Stateful security groups automatically
-allow response traffic for permitted
-connections.
+Stateful security groups automatically allow response traffic for permitted connections.
 
 ## 7. Security Limitations
 
 - HTTP traffic is not encrypted.
+- Port 80 is accessible from all IPv4 addresses.
 - Outbound IPv4 traffic is unrestricted.
-- Authorized public IP addresses may change.
-- Additional authorized users require
-  security group rule updates.
+- Authorized administrator public IP addresses may change.
+- Additional administrative source IPs require security group rule updates.
 
-Only synthetic data and dedicated demo
-accounts should be used.
+Only synthetic data and dedicated demo accounts should be used.
 
-HTTPS should be implemented before
-production use.
+Real passwords, personal information, and sensitive data must not be transmitted over unencrypted HTTP.
 
-Outbound rules should be reviewed and
-restricted further for production use.
+HTTPS should be implemented before production use.
 
-## 8. Validation Plan
+Outbound rules should be reviewed and restricted further for production use.
 
-| Test | Expected Result | Actual Result |
-|---|---|---|
-| HTTP on port 80 from an authorized IP | Allowed | Pending |
-| SSH on port 22 from an unauthorized IP | Blocked | Pending |
-| External PostgreSQL connection on port 5432 | Blocked | Pending |
+## 8. Validation Results
 
-Runtime connectivity tests will be
-performed after application deployment.
+| Test | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| HTTP on port 80 from an external network | Allowed | Application deployment pending | Pending |
+| SSH on port 22 from an authorized IP | Allowed | TCP connection succeeded | Pass |
+| SSH on port 22 from an unauthorized IP | Blocked | TCP connection failed | Pass |
+| External PostgreSQL connection on port 5432 | Blocked | TCP connection failed before database deployment | Preliminary Pass |
 
-Test commands, actual results, and
-screenshots will be recorded during
-Task 2.5.
+The SSH and preliminary PostgreSQL connectivity tests were performed on 2026-12-11.
 
-Successful package installation and
-SSM access demonstrate functional
-outbound connectivity but do not
-replace inbound security tests.
+Authorized SSH connectivity was also verified after the controlled EC2 stop/start procedure.
+
+The HTTP connectivity test and final PostgreSQL isolation test must be performed after application deployment.
+
+The historical connectivity tests were performed before the HTTP source update on 2026-12-14.
+
+The complete network validation should be repeated against the final deployed environment.
+
+Test commands, actual results, and screenshots are documented in Task 2.5.
+
+Successful package installation and SSM access demonstrate functional outbound connectivity but do not replace inbound security tests.
 
 ## 9. Configuration Evidence
 
-The active security group configuration
-was verified using AWS Management
-Console screenshots.
+The active security group configuration was verified using AWS Management Console screenshots.
 
 | Evidence File | Verification |
 |---|---|
-| security-group-inbound.png | Two restricted inbound rules |
+| security-group-inbound.png | Initial restricted inbound rules |
+| security-group-inbound-updated.png | Public HTTP and restricted SSH rules |
 | security-group-outbound.png | One outbound rule |
 | security-group-tags.png | Name and Project tags |
 
-The screenshots confirm:
+The updated inbound configuration screenshot confirms:
 
 - Correct security group name and ID.
 - Correct VPC association.
-- HTTP access restricted to a /32 source.
-- SSH access restricted to a /32 source.
+- HTTP access on TCP port 80 from 0.0.0.0/0.
+- SSH access on TCP port 22 restricted to a /32 source.
+- Exactly two inbound rules.
 - No inbound PostgreSQL rule.
-- Default outbound IPv4 rule.
-- Correct Name and Project tags.
+- Successful modification of the inbound rules.
 
-The updated screenshots correspond
-to the active biolab-web-sg resource.
+The updated inbound configuration was verified on 2026-12-14.
 
-Account identifiers, personal information,
-and authorized source IP addresses should
-be redacted before publishing evidence.
+The outbound rule and resource tags were previously verified on 2026-12-11.
 
-These screenshots verify configuration
-but do not represent runtime
-connectivity test results.
+Account identifiers, personal information, and authorized source IP addresses should be redacted before publishing evidence.
+
+Configuration screenshots do not replace runtime connectivity test results.
 
 ## 10. Integration References
 
@@ -236,21 +209,20 @@ connectivity test results.
 - docs/deployment/network-tests.md
 - compose.yaml
 
-The implemented HTTP source restriction
-differs from the previously documented
-public HTTP access policy.
+The updated security group configuration aligns with the documented integration contract:
 
-The integration documentation should
-be aligned with the implemented
-configuration after team confirmation.
+- HTTP: TCP 80 from 0.0.0.0/0.
+- SSH: TCP 22 from an authorized administrator IP (/32).
+- PostgreSQL: No external inbound rule.
+- Outbound: All IPv4 traffic permitted.
+
+The previous HTTP source restriction discrepancy was resolved on 2026-12-14.
 
 ## 11. Security Group Consolidation
 
-Two security groups were initially
-available for the BioLab Portal.
+Two security groups were initially available for the BioLab Portal.
 
-The redundant security group was removed
-to avoid duplicate resources.
+The redundant security group was removed to avoid duplicate resources.
 
 | Parameter | Value |
 |---|---|
@@ -259,48 +231,31 @@ to avoid duplicate resources.
 | Active Security Group | biolab-web-sg |
 | Active Security Group ID | sg-05371a44031c388e2 |
 
-The active security group retains
-the same inbound and outbound rule
-configuration.
+The active security group was retained and its HTTP inbound rule was subsequently updated on 2026-12-14.
 
-This configuration was confirmed
-through the AWS Management Console.
-
-The biolab-web-sg security group is
-associated with the running EC2 instance.
+The biolab-web-sg security group was previously verified as associated with the BioLab Portal EC2 instance.
 
 ## 12. Deployment Status
 
-The active security group is associated
-with biolab-vpc and biolab-ec2.
-
-The following configuration items
-have been verified:
+The following configuration items have been verified:
 
 - Correct VPC association.
-- Restricted HTTP inbound rule.
+- Public HTTP inbound rule.
 - Restricted SSH inbound rule.
 - No PostgreSQL inbound rule.
 - Default outbound rule.
 - Correct resource tags.
 - Completed EC2 instance association.
-- Updated configuration evidence.
+- Updated inbound configuration evidence.
 
-Administrative access through AWS
-Systems Manager Session Manager
-was successfully established.
+Administrative access through AWS Systems Manager Session Manager was successfully established.
 
-The EC2 bootstrap script was executed
-successfully, including the installation
-of Docker and required dependencies.
+The EC2 bootstrap script was executed successfully, including the installation of Docker and required dependencies.
 
-Configuration verification date:
-2026-12-11.
+Initial configuration verification date: 2026-12-11.
 
-Task 2.3 security group configuration
-and configuration evidence are complete.
+Updated inbound configuration verification date: 2026-12-14.
 
-Application deployment is pending.
+Task 2.3 security group configuration is complete.
 
-Runtime connectivity validation is
-pending Task 2.5.
+Application deployment and final runtime connectivity validation remain pending.

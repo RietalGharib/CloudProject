@@ -1,3 +1,4 @@
+
 # EC2 Instance Configuration
 
 **Project:** BioLab Portal  
@@ -5,7 +6,8 @@
 **Task:** 2.1 - EC2 Configuration  
 **Related Task:** 2.4 - EC2 Launch and Bootstrap  
 **Status:** Infrastructure Verified - Application Deployment Pending  
-**Last Verification Date:** 2026-12-11
+**Initial Verification Date:** 2026-12-11  
+**Last Updated:** 2026-12-14
 
 ## 1. Selected Configuration
 
@@ -25,7 +27,7 @@
 | Subnet | biolab-public-a |
 | Private IPv4 | 10.0.1.59 |
 | Public IPv4 Assignment | Automatic |
-| Latest Public IPv4 | 3.91.76.67 |
+| Last Recorded Public IPv4 | 3.91.76.67 |
 | Elastic IP | None |
 | Security Group | biolab-web-sg |
 | IAM Role | LabRole |
@@ -37,12 +39,19 @@
 | Project Tag | Project=biolab-portal |
 | Root Volume Size | 8 GiB |
 | Administration Method | AWS SSM Session Manager |
-| Instance State | Running |
-| Status Checks | 3/3 Passed |
+| Last Verified Running State | Running on 2026-12-11 |
+| Last Verified Status Checks | 3/3 Passed on 2026-12-11 |
 
 The recorded public IPv4 address is
 dynamic and may change after future
 stop/start operations.
+
+The instance state, status checks,
+and public IPv4 listed above represent
+historical verification results.
+
+The current instance state and public
+IPv4 must be confirmed before deployment.
 
 ## 2. Configuration Rationale
 
@@ -80,8 +89,15 @@ deployment.
 ### Network Placement
 
 The instance is deployed in the public
-subnet to support application access
+subnet to support public application access
 and authorized SSH administration.
+
+HTTP access on TCP port 80 is permitted
+from all IPv4 addresses.
+
+SSH access on TCP port 22 remains
+restricted to an authorized administrator
+public IPv4 address using a /32 CIDR.
 
 Administrative access has been successfully
 established using AWS Systems Manager
@@ -89,6 +105,9 @@ Session Manager.
 
 PostgreSQL is intended to remain accessible
 only through the internal Docker network.
+
+No inbound security group rule permits
+external access to PostgreSQL port 5432.
 
 Final database isolation will be verified
 after application deployment.
@@ -155,6 +174,7 @@ prepared and mounted.
 - No automatic scaling.
 - Limited CPU and memory resources.
 - Public IPv4 may change after stop/start.
+- HTTP traffic is not encrypted.
 - Application performance has not yet
   been evaluated.
 - Application-level AWS access has not
@@ -162,11 +182,20 @@ prepared and mounted.
 - Application deployment depends on
   the remaining team deliverables.
 
+Only synthetic data and dedicated demo
+accounts should be used over HTTP.
+
+HTTPS should be implemented before
+production use.
+
 ## 5. Integration Contract Verification
 
-The EC2 configuration was reviewed
-against docs/integration/contracts.md
+The EC2 configuration was initially
+reviewed against docs/integration/contracts.md
 on December 11, 2026.
+
+The HTTP inbound rule was updated and
+verified on December 14, 2026.
 
 | Requirement | Actual Configuration | Status |
 |---|---|---|
@@ -184,22 +213,51 @@ on December 11, 2026.
 | Metadata Hop Limit | 2 | PASS |
 | SSH Source Restriction | Authorized IPv4 /32 | PASS |
 | PostgreSQL Inbound Rule | None | PASS |
-| HTTP Source | Authorized IPv4 /32 | Team Confirmation Pending |
+| HTTP Source | 0.0.0.0/0 | PASS |
 
 ### HTTP Access Policy
 
 The integration contract specifies
 TCP port 80 from 0.0.0.0/0.
 
-The current security group restricts
-HTTP access to an authorized IPv4 /32
-during infrastructure preparation.
+On December 11, 2026, HTTP access
+was initially restricted to an
+authorized IPv4 /32 during
+infrastructure preparation.
 
-This difference must be reviewed
-with the team before final deployment.
+Following team coordination, the HTTP
+source was updated to 0.0.0.0/0
+on December 14, 2026.
 
-No security group changes were made
-during the configuration review.
+The existing biolab-web-sg security
+group was modified without creating
+a new security group.
+
+SSH access remains restricted to an
+authorized administrator IPv4 /32.
+
+No inbound PostgreSQL rule is configured.
+
+The updated inbound rules were
+successfully saved and verified in
+the AWS Management Console.
+
+The previous HTTP configuration
+discrepancy has been resolved.
+
+The security group configuration now
+aligns with the documented integration
+contract.
+
+Public network access does not grant
+authenticated application privileges.
+
+Application authentication and
+role-based authorization must control
+access to protected functionality.
+
+Application HTTP connectivity remains
+pending runtime validation.
 
 ## 6. Deployment Status
 
@@ -241,9 +299,33 @@ out and logging back in as ec2-user.
 The docker ps command completed
 successfully without sudo.
 
-No application containers are running
-because application deployment has
-not yet been performed.
+No application containers were running
+at the time of verification because
+application deployment had not yet
+been performed.
+
+### GitHub Repository Availability
+
+The team GitHub repository is now
+available.
+
+Repository:
+
+https://github.com/RietalGharib/CloudProject
+
+The repository was successfully cloned
+to the local development computer
+on December 14, 2026.
+
+The local main branch was verified
+to be up to date with origin/main.
+
+The repository has not yet been
+cloned to the EC2 instance.
+
+Application deployment remains pending
+until the required Bundle 3 storage
+configuration is completed.
 
 ## 7. Controlled Stop/Start Verification
 
@@ -288,15 +370,39 @@ until deployment.
 | Unauthorized SSH - TCP 22 | Blocked | PASS |
 | External PostgreSQL - TCP 5432 | Blocked | Preliminary Pass |
 | Authorized SSH After Stop/Start | Allowed | PASS |
+| Public HTTP Inbound Rule | 0.0.0.0/0 | Configuration Verified |
 | HTTP - TCP 80 | Not Tested | Pending |
 | Application HTTP Response | Not Tested | Pending |
 
+The historical SSH and PostgreSQL
+connectivity tests were performed
+on December 11, 2026.
+
 The PostgreSQL connectivity test
 is preliminary because the database
-container has not yet been deployed.
+container had not yet been deployed.
 
 SSH tests confirm TCP connectivity
 and do not verify SSH authentication.
+
+The updated public HTTP inbound rule
+was verified in the AWS Management
+Console on December 14, 2026.
+
+Security group configuration verification
+does not demonstrate actual application
+availability.
+
+HTTP connectivity and application
+response tests will be performed
+after deployment.
+
+External PostgreSQL connectivity must
+be tested again after database deployment.
+
+The final network configuration should
+be validated against the deployed
+application environment.
 
 Detailed test results are documented in:
 
@@ -316,6 +422,7 @@ docs/deployment/network-tests.md
 | ec2-after-start.png | Instance details after starting |
 | ec2-post-restart-verification.png | Docker persistence verification |
 | ssh-after-restart.png | Authorized SSH TCP connectivity |
+| security-group-inbound-updated.png | Public HTTP and restricted SSH verified on 2026-12-14 |
 
 Evidence filenames and storage locations
 must be confirmed before final submission.
@@ -343,48 +450,87 @@ be included in the evidence.
 
 ## 11. Remaining Activities
 
-- Obtain the final team GitHub repository.
-- Clone the repository to /opt/biolab-portal.
-- Prepare and mount the EBS data volume.
-- Confirm the final HTTP access policy.
+The team GitHub repository is available
+and has been cloned successfully to
+the local development computer.
+
+The HTTP access policy has been updated
+to match the integration contract.
+
+The remaining activities are:
+
+- Confirm the current EC2 state and public IPv4.
+- Verify the latest team repository contents.
+- Perform local application and login testing.
+- Verify that the EBS data volume is prepared and mounted.
+- Verify that the required S3 configuration is complete.
+- Clone the repository to /opt/biolab-portal on EC2.
 - Configure application environment variables.
 - Ensure development login is disabled.
 - Deploy the application using Docker Compose.
 - Verify application and database health.
 - Verify container access to AWS credentials.
 - Verify application access to S3.
-- Complete HTTP connectivity testing.
+- Complete public HTTP connectivity testing.
 - Repeat external PostgreSQL connectivity testing.
+- Revalidate authorized and unauthorized SSH connectivity.
 - Verify application login and user roles.
 - Evaluate resource usage and performance.
 - Complete T1 and T6 evidence.
+- Update the final documentation and evidence.
 
 ## 12. Current Status
 
 The EC2 instance has been successfully
 launched, configured and bootstrapped.
 
-The selected configuration matches
-the team integration contracts,
-except for the current HTTP source
-restriction, which requires team
-confirmation.
+The selected infrastructure configuration
+aligns with the team integration contracts.
+
+The previous HTTP source discrepancy
+was resolved on December 14, 2026.
+
+HTTP port 80 is open to all IPv4 addresses,
+while SSH port 22 remains restricted to
+an authorized administrator IPv4 /32.
+
+No inbound PostgreSQL rule is configured.
+
+The updated inbound rules were
+successfully saved and verified in
+the AWS Management Console.
 
 The IAM role, instance profile,
 IMDSv2 requirement and metadata
-hop limit were verified in the
-AWS Management Console.
+hop limit were previously verified in
+the AWS Management Console.
 
 The controlled stop/start operation
 and Docker persistence checks
 were successful.
 
+The team GitHub repository is now
+available on the local development
+computer.
+
 Task 2.1 is complete.
+
+Task 2.3 security group configuration
+is complete.
 
 The infrastructure and bootstrap
 portion of Task 2.4 is complete.
 
-Final application deployment and
-runtime integration validation
-remain dependent on the remaining
-team deliverables.
+Task 2.5 network validation is
+partially complete.
+
+Task 2.6 controlled stop/start and
+public IPv4 verification are complete.
+
+Final application deployment, login
+verification and runtime integration
+validation remain pending.
+
+The remaining deployment activities
+depend on the completion of the
+required Bundle 3 storage configuration.
