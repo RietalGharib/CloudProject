@@ -40,6 +40,8 @@ from starlette.responses import JSONResponse
 APP_URL = os.environ.get("BIOLAB_APP_URL", "http://app:8000").rstrip("/")
 PUBLIC_URL = os.environ.get("MCP_PUBLIC_URL", "http://localhost:8001").rstrip("/")
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("MCP_ALLOWED_HOSTS", "localhost:*,127.0.0.1:*").split(",") if h.strip()]
+# The in-app agent reaches this server inside Compose by its service name.
+ALLOWED_HOSTS.append("mcp:8001")
 PORT = int(os.environ.get("MCP_PORT", "8001"))
 SLOT_MINUTES = 15
 

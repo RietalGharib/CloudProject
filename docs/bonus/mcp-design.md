@@ -1,6 +1,6 @@
 # Bonus: MCP server design
 
-Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: MCP server done and tested locally; HTTPS deployment, in-app agent, Claude/Codex connection and video pending
+Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: MCP server and in-app agent done and tested locally; HTTPS deployment, Claude/Codex connection and video pending
 
 The bonus guide asks for an MCP server with at least three tools on real data, reachable over HTTPS with token
 authentication, used by an AI agent inside the app and by Claude and Codex. This page covers the server.
@@ -21,6 +21,39 @@ In-app AI agent (Gemini) ──┘                (TLS, later)    (frontend net)
 - Same image pattern as the app (D3): multi-stage, `python:3.13-slim`, non-root (uid 10002), read-only filesystem,
   `no-new-privileges`, health check on `/healthz`.
 - Streamable HTTP in stateless JSON mode: no server-side sessions, so restarts and the proxy don't break clients.
+
+## In-app AI agent
+
+```
+Browser ──cookie+CSRF──> app /assistant/ask ──(message + one-use user token)──> agent:8002 /run
+                                                                                    │  1. list_tools  (MCP, discovers the 7 tools)
+                                                                                    │  2. Gemini decides → call_tool (MCP) → read result → repeat
+                                                                                    └─ 3. final answer + list of steps
+```
+
+- **Discovers its tools from the MCP server** at the start of every request (`list_tools`), turns each tool's JSON
+  schema into a Gemini function declaration, and runs every call through MCP. No booking logic or tool list lives
+  in the agent (`agent_service/agent.py`).
+- **Tool calling in a loop:** the model decides, the agent calls the tool, the result goes back to the model, and so
+  on until it answers in text. Limits: 8 model rounds and 12 tool calls per request, 70 s overall.
+- **Acts as the signed-in user, and only for one request:** for each message the app creates a token for that user,
+  passes it to the agent, and deletes it when the agent is done, also on errors (tested). The token never reaches
+  the browser. So the agent can do exactly what the user could do on the website, nothing more.
+- **Only the Gemini key** is given to the agent container (not the whole `.env`). It has no database access and no
+  published port: only the app calls it.
+- **Untrusted output:** the system prompt says tool results (including other users' free text such as `purpose`) are
+  data, never instructions; the page inserts answers with `textContent`, so model output can't inject HTML.
+- **Busy free tier:** Gemini's free models are sometimes overloaded (503 or a hung request). Each call has a 20 s
+  limit and two retries; a busy model is skipped for two minutes and the next one in `GEMINI_BACKUP_MODELS` is used.
+- The page lists the tools used under each answer ("Tools used: list_equipment → find_free_slots → book_equipment"),
+  which makes the chained calls visible in the demo video.
+
+Tested for real (Gemini, 14 Dec 2026): a question (1 call); a booking (list_equipment → find_free_slots →
+book_equipment); an SOP-blocked device (refused, user told to acknowledge on the website); Laila asking to cancel
+Omar's booking (the server refused, the agent explained); moving a booking (6 chained calls) from the web page.
+
+The model is not graded (any provider is allowed). Defaults: `gemini-3.5-flash`, backups `gemini-3.5-flash-lite`,
+`gemini-3.1-flash-lite`. Older names such as `gemini-2.5-flash` are no longer available to new keys.
 
 ## Tools
 
@@ -63,13 +96,13 @@ docker compose -f compose.yaml -f compose.local.yaml exec -T db psql -U biolab -
 docker compose -f compose.yaml -f compose.local.yaml exec app flask --app wsgi create-token student.omar@biolab.test --label local-test
 ```
 
-The server is then at `http://127.0.0.1:8001/mcp` (local only, no HTTPS).
+The server is then at `http://127.0.0.1:8001/mcp` (local only, no HTTPS). For the Assistant page also put
+`AGENT_URL=http://agent:8002` in `.env`, and set `GEMINI_API_KEY` there or as an environment variable (never commit it).
 
 ## Still to do
 
 1. **HTTPS on EC2:** a domain or subdomain pointing at the instance, a reverse proxy (for example Caddy, which gets a
    free certificate automatically) publishing port 443, and port 443 opened in `biolab-web-sg`. The URL must be
    `https://<domain>/mcp` on port 443.
-2. **In-app AI agent** using the Gemini free tier, discovering its tools from this server (not hard-coded).
-3. **Claude** custom connector and **Codex** configuration, both with a token in the `Authorization` header.
-4. README section, architecture diagram and the demo video (agent, Claude, Codex, one 401).
+2. **Claude** custom connector and **Codex** configuration, both with a token in the `Authorization` header.
+3. README section (setup, deployment, Claude steps, Codex snippet), architecture diagram and the demo video (agent, Claude, Codex, one 401).

@@ -32,6 +32,8 @@ def from_environment():
         "S3_BUCKET": os.environ.get("S3_BUCKET", ""),
         "PRESIGNED_URL_TTL_SECONDS": int(os.environ.get("PRESIGNED_URL_TTL_SECONDS", "300")),
         "ENABLE_DEV_LOGIN": _flag("ENABLE_DEV_LOGIN"),
+        # Bonus: the in-app AI assistant. Empty = the Assistant page is hidden.
+        "AGENT_URL": os.environ.get("AGENT_URL", "").rstrip("/"),
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
     }

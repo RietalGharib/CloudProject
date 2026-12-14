@@ -70,3 +70,8 @@ def revoke_token(conn, token_id):
         (token_id,),
     ).fetchone()
     return row is not None
+
+
+def delete_token(conn, token_id):
+    """Remove a token row completely (used for the assistant's one-request tokens)."""
+    conn.execute("DELETE FROM api_tokens WHERE id = %s", (token_id,))

@@ -176,3 +176,16 @@ def test_token_commands(app, lab, conn):
     assert app.test_client().get("/api/me", headers=bearer(token)).status_code == 401
     assert runner.invoke(args=["revoke-token", str(token_id)]).exit_code != 0
     assert runner.invoke(args=["create-token", "nobody@biolab.test", "--label", "x"]).exit_code != 0
+
+
+def test_api_times_are_in_lab_time(app, lab):
+    """AI clients read the clock time, so the API must not send UTC (12:00+00:00 for a 14:00 booking)."""
+    client = app.test_client()
+    created = client.post("/api/bookings", json=slot(lab, 14), headers=bearer(lab["tokens"]["omar"]))
+    assert created.status_code == 201
+    upcoming = client.get("/api/bookings/mine", headers=bearer(lab["tokens"]["omar"])).get_json()["upcoming"]
+    expected = datetime.combine(lab["day"], time(14), CAIRO).isoformat()     # +02:00, or +03:00 in summer
+    assert upcoming[0]["starts_at"] == expected
+    schedule = client.get(f"/api/equipment/{lab['device']['id']}/schedule?date={lab['day'].isoformat()}",
+                          headers=bearer(lab["tokens"]["laila"])).get_json()
+    assert schedule["bookings"][0]["starts_at"] == expected

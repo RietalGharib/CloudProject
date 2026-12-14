@@ -308,3 +308,14 @@ table.week .is-today { background: var(--teal-tint); }
   .panel { padding: 16px; }
   .booking-form .field-row { flex-direction: column; }
 }
+
+/* Bonus: AI assistant chat */
+.chat { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 10px; min-height: 120px; }
+.chat-msg { max-width: 80%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); white-space: pre-wrap; }
+.chat-msg p { margin: 0; }
+.chat-user { align-self: flex-end; background: var(--teal-tint); border-color: #b9dbe0; }
+.chat-assistant { align-self: flex-start; background: var(--surface); }
+.chat-error { align-self: flex-start; background: var(--danger-tint); border-color: #f5c2bd; color: #7a1a12; }
+.chat-steps { margin-top: 6px !important; font-size: 0.85rem; color: var(--ink-soft); }
+.chat-form { display: flex; gap: 10px; align-items: flex-end; }
+.chat-form textarea { flex: 1; resize: vertical; }

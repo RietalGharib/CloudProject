@@ -27,7 +27,10 @@ def require_login():
 
 
 def _iso(moment):
-    return moment.isoformat() if moment is not None else None
+    """ISO 8601 in the lab's time zone (e.g. 14:30+02:00, not 12:30+00:00): the
+    same instant, but the clock time matches what people see, so AI clients
+    reading these values don't report UTC times as local ones."""
+    return moment.astimezone(lab_tz()).isoformat() if moment is not None else None
 
 
 @bp.get("/me")
@@ -106,8 +109,8 @@ def schedule(equipment_id):
         bookings=[
             {
                 "id": b["id"],
-                "starts_at": b["starts_at"].isoformat(),
-                "ends_at": b["ends_at"].isoformat(),
+                "starts_at": _iso(b["starts_at"]),
+                "ends_at": _iso(b["ends_at"]),
                 "mine": b["user_id"] == g.user["id"],
                 # Students see that a slot is taken, not who took it.
                 **({"student": b["student_name"]} if is_technician else {}),
