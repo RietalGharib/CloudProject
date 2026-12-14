@@ -6,7 +6,7 @@ Bundle 1 lead: Wessam Elhaddad (ID 23101877)
 |---|---|---|
 | 1.1 Database schema + diagram | `db/schema.sql`, `docs/database/schema.md`, `docs/database/er-diagram.svg` / `.png`, `db/seed_dev.sql` | **Done**: loads on PostgreSQL 16 and is covered by tests |
 | 1.2 AWS architecture diagram | `docs/architecture/architecture.svg` / `.png` | **Done**. Updated 2026-12-12 to show both Compose networks (F1-3). Deployed AWS IDs are in the inventory in `integration-review.md` |
-| 1.3 Integration reviews | `docs/integration/contracts.md`, `docs/integration/integration-review.md`, `scripts/integration_check.sh` | **Review 0 done** (12 findings). **Review 1 pre-run 2026-12-12**: results and evidence in `evidence/review1/`, risks K1–K8, findings F1-1 to F1-8. `integration_check.sh` hardened (F1-5). Review 2 runs in Week 14 |
+| 1.3 Integration reviews | `docs/integration/contracts.md`, `docs/integration/integration-review.md`, `scripts/integration_check.sh` | **Review 0 done** (12 findings). **Review 1 pre-run 2026-12-12**: results and evidence in `evidence/review1/`, risks K1–K8, findings F1-1 to F1-9 (F1-1 port 80 fixed by Bundle 2 on 2026-12-14). `integration_check.sh` hardened (F1-5). Review 2 runs in Week 14 |
 | 1.4 Booking conflict check | `app/bookings/service.py`, `app/bookings/api.py`, 3 test files | **Done**: 38 tests pass; measured in D4 |
 | 1.5 SOP acknowledgement gate | `app/sop_gate/` | **Done**: `publish_sop_version()` is the hook for task 3.7 |
 | 1.6 Booking page UI | `app/templates/bookings/`, `app/bookings/routes.py` | **Done**: screenshots in `docs/ui/` |
