@@ -1,0 +1,14 @@
+# Local testing only (compose.local.yaml): HTTPS on https://localhost:8443/mcp
+# with Caddy's own self-signed certificate instead of Let's Encrypt.
+localhost {
+	tls internal
+	handle /mcp* {
+		reverse_proxy mcp:8001
+	}
+	handle /healthz {
+		reverse_proxy mcp:8001
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

@@ -96,8 +96,7 @@ services:
     image: biolab-portal-mcp:latest
     environment:
       BIOLAB_APP_URL: http://app:8000                       # calls the app's JSON API, never the database
-      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:8001}
-      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-localhost:*,127.0.0.1:*}
+      MCP_DOMAIN: ${MCP_DOMAIN:-}                           # public name; empty = local only
     depends_on:
       app:
         condition: service_healthy
@@ -135,9 +134,36 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # --- Bonus: HTTPS reverse proxy for the MCP server. Caddy gets and renews a free
+  # Let's Encrypt certificate for MCP_DOMAIN by itself (TLS-ALPN challenge on 443,
+  # because the app already owns port 80). Only /mcp and /healthz are forwarded.
+  proxy:
+    <<: *common
+    profiles: ["bonus"]
+    image: caddy:2.11.9
+    environment:
+      MCP_DOMAIN: ${MCP_DOMAIN:-}                       # must be set when using the bonus profile on EC2
+    ports:
+      - "443:443"                       # the only bonus port open to the internet
+    volumes:
+      - ./mcp_server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data                # certificates survive restarts (Let's Encrypt rate limits)
+      - caddy-config:/config
+    depends_on:
+      mcp:
+        condition: service_healthy
+    networks:
+      - frontend
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   # internal: true = no route out of this network at all. The database can talk
   # to the app and nothing else (no outbound internet either).
   backend:
     internal: true
   frontend: {}
+
+volumes:
+  caddy-data:      # bonus proxy only
+  caddy-config:

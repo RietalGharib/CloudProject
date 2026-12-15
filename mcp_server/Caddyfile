@@ -1,0 +1,29 @@
+# Bonus: HTTPS in front of the MCP server (Compose service "proxy").
+# The domain comes from MCP_DOMAIN in .env. Caddy obtains and renews the
+# certificate itself; nothing secret is stored here.
+{
+	# Port 80 belongs to the app, so prove domain ownership on 443 (TLS-ALPN).
+	auto_https disable_redirects
+}
+
+{$MCP_DOMAIN} {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	encode gzip
+	handle /mcp* {
+		reverse_proxy mcp:8001
+	}
+	handle /healthz {
+		reverse_proxy mcp:8001
+	}
+	handle {
+		respond "Not found" 404
+	}
+	log {
+		output stdout
+		format console
+	}
+}

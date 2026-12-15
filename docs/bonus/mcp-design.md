@@ -1,6 +1,6 @@
 # Bonus: MCP server design
 
-Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: MCP server, in-app agent and Codex tested locally; HTTPS deployment, Claude connector and video pending
+Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: code and docs complete, tested locally (agent, Codex, HTTPS proxy); EC2 deployment, Claude connector and video pending
 
 The bonus guide asks for an MCP server with at least three tools on real data, reachable over HTTPS with token
 authentication, used by an AI agent inside the app and by Claude and Codex. This page covers the server.
@@ -125,8 +125,12 @@ To revoke: `flask --app wsgi list-tokens <email>`, then `revoke-token <id>`.
 
 ## Still to do
 
-1. **HTTPS on EC2:** a domain or subdomain pointing at the instance, a reverse proxy (for example Caddy, which gets a
-   free certificate automatically) publishing port 443, and port 443 opened in `biolab-web-sg`. The URL must be
-   `https://<domain>/mcp` on port 443.
-2. **Claude** custom connector (needs the public HTTPS URL), and switching Codex's `url` to the HTTPS address for the video.
-3. README section (setup, deployment, Claude steps, Codex snippet), architecture diagram and the demo video (agent, Claude, Codex, one 401).
+Code, configuration and documentation are complete (README section "Bonus", `docs/bonus/architecture.svg`).
+What is left needs the EC2 deployment:
+
+1. Elastic IP on `biolab-ec2`, a domain name pointing at it (e.g. DuckDNS), port 443 open in `biolab-web-sg`.
+2. `MCP_DOMAIN`, `AGENT_URL`, `GEMINI_API_KEY`, `COMPOSE_PROFILES=bonus` in the instance's `.env`; migration 001;
+   `docker compose up -d --build`. The HTTPS proxy is tested locally with a self-signed certificate; the real
+   Let's Encrypt certificate can only be tested with the public domain.
+3. Claude custom connector and Codex pointed at `https://<MCP_DOMAIN>/mcp`.
+4. Demo video: the agent's multi-step task, Claude, Codex, one request rejected with 401; tool calls visible, tokens hidden.

@@ -9,7 +9,8 @@
 #   * loads db/seed_dev.sql on first start, so there is something to click on
 #   * turns on the password-less development login
 #   * publishes the app on 127.0.0.1:8080 only (not on the whole LAN)
-#   * with --profile bonus, the MCP server on 127.0.0.1:8001/mcp
+#   * with --profile bonus, the MCP server on 127.0.0.1:8001/mcp (HTTP) and
+#     https://localhost:8443/mcp (through the proxy, self-signed certificate)
 # Reset local data: docker compose -f compose.yaml -f compose.local.yaml down -v
 # =============================================================================
 
@@ -29,6 +30,14 @@ services:
   mcp:
     ports:
       - "127.0.0.1:8001:8001"           # bonus profile only; local testing without HTTPS
+
+  proxy:                                # bonus profile only; self-signed HTTPS on 8443
+    ports: !override
+      - "127.0.0.1:8443:443"
+    volumes: !override
+      - ./mcp_server/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
 
 volumes:
   pgdata-local:

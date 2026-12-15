@@ -68,6 +68,15 @@ git log --oneline -- <path>
 Do not record unverified commit hashes or mark pending runtime tests as completed.
 
 Task 6.3 owns the final contribution table.
+
+## Bonus work (optional, not part of the required project)
+
+The rows above are the required project. The rows below are the optional bonus (AI agent and MCP server, up to
+10 bonus marks). The bonus code only runs with the Compose profile `bonus`; the required project does not depend on it.
+
+| Member | Task | Date | Commit / evidence |
+|---|---|---|---|
 | Rietal Kamal (23101565) | **Bonus (team-wide, taken on by Bundle 4): MCP server, part 1.** Per-user API tokens (hashed, CLI create/list/revoke) and JSON endpoints in the app; MCP server container with 7 typed tools (5 read, 2 write), bearer-token auth (401), per-user scoping through the app, tool-call logging, no database access; optional Compose profile `bonus`. 15 new tests (76 total); end-to-end MCP client test passed locally | 2026-12-14 | `mcp_server/`, `app/api_tokens.py`, `app/bookings/api.py`, `db/migrations/001_api_tokens.sql`, `tests/test_api_tokens.py`, `docs/bonus/mcp-design.md` |
 | Rietal Kamal (23101565) | **Bonus: in-app AI agent (part 2).** Agent service (Gemini free tier) that discovers its tools from the MCP server and runs them in a loop (limits on rounds, calls and time; retries and backup models when the free tier is busy); Assistant page in the portal that gives the agent a one-request token for the signed-in user and deletes it afterwards; API times now sent in lab time (an AI read UTC times as local). 11 new tests (87 total). Real end-to-end runs: 3-call booking, SOP refusal, cross-user cancel refused, 6-call booking move from the web page | 2026-12-14 | `agent_service/`, `app/assistant.py`, `app/templates/assistant.html`, `app/static/js/assistant.js`, `tests/test_assistant.py`, `docs/bonus/mcp-design.md` |
 | Rietal Kamal (23101565) | **Bonus: Codex portability test.** Connected the Codex desktop app (free ChatGPT plan) to the MCP server with a bearer token from an environment variable; Codex listed the tools and ran read, booking and cancel calls as the token's user. Fixed MCP/agent logging so every tool call is logged with a timestamp. Codex steps documented | 2026-12-15 | `docs/bonus/mcp-design.md`, `mcp_server/server.py`, `agent_service/server.py` |
+| Rietal Kamal (23101565) | **Bonus: HTTPS proxy, README section and architecture diagram.** Caddy reverse proxy on port 443 with an automatic Let's Encrypt certificate (only `/mcp` forwarded; one setting, `MCP_DOMAIN`), tested locally over HTTPS with a self-signed certificate; README bonus section (tools, tokens, EC2 deployment, Claude steps, Codex snippet, troubleshooting); architecture diagram with required and bonus parts colour-coded | 2026-12-16 | `mcp_server/Caddyfile`, `compose.yaml`, `README.md`, `docs/bonus/architecture.svg` |
