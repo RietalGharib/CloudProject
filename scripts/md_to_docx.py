@@ -98,6 +98,10 @@ def add_table(doc, rows):
         rest = sum(widths_cm[c] for c in range(len(columns)) if c not in short)
         widths_cm = [floors[c] if c in short else widths_cm[c] * spare / rest for c in range(len(columns))]
     widths = [Cm(w) for w in widths_cm]
+    # Set the table grid as well as each cell: LibreOffice and Google Docs lay a
+    # table out from its grid, and python-docx creates the grid with equal columns.
+    for column, width in zip(table.columns, widths):
+        column.width = width
     for row_index, row in enumerate([header] + body):
         for col_index in range(len(header)):
             cell = table.rows[row_index].cells[col_index]

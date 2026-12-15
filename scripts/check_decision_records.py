@@ -25,7 +25,12 @@ FIELDS = ["Decision question", "Alternatives", "Criteria", "Sources", "Evidence"
           "Choice and justification", "Limitations"]
 LABELS = ("[measured]", "[estimated]", "[opinion]")
 MIN_RECORDS = 3
-WORDS_PER_PAGE = 650
+# Page model for the compiled section (md_to_docx: A4, 2.3 cm margins, Calibri 11).
+# Calibrated 2026-12-15 against LibreOffice PDF renders of D1, D3 and D4: the
+# estimate was within 0.1 page of the real length and never shorter.
+PAGE_HEIGHT_PT = 711          # usable A4 height
+LINE_PT, PARAGRAPH_GAP_PT, HEADING_PT, TABLE_ROW_PT = 13.5, 6, 32, 16
+CHARS_PER_LINE, CHARS_PER_BULLET_LINE = 100, 92
 
 
 def parse(path):
@@ -65,6 +70,41 @@ def bullets(block):
     return items
 
 
+def estimated_pages(record):
+    """Approximate length of the record as compiled into section 4.
+
+    Counts each field heading, each paragraph or list item by the lines it wraps
+    to, and each table row. Word counts alone misjudged it (short bullet lines and
+    long URLs take more room than their words suggest).
+    """
+    height = 0
+    for field in FIELDS:
+        height += HEADING_PT
+        items = []
+        for line in record["sections"].get(field, "").splitlines():
+            text = line.strip()
+            if not text:
+                items.append(None)
+            elif text.startswith("|"):
+                if not re.match(r"\|[-| :]+\|$", text):
+                    items.append(("row", text))
+            elif re.match(r"([-*]|\d+\.) ", text):
+                items.append(("item", text))
+            elif not items or items[-1] is None or items[-1][0] == "row":
+                items.append(("paragraph", text))
+            else:
+                items[-1] = (items[-1][0], items[-1][1] + " " + text)
+        for item in filter(None, items):
+            kind, text = item
+            if kind == "row":
+                height += TABLE_ROW_PT
+                continue
+            width = CHARS_PER_BULLET_LINE if kind == "item" else CHARS_PER_LINE
+            lines = -(-len(re.sub(r"\*\*|`", "", text)) // width)
+            height += lines * LINE_PT + PARAGRAPH_GAP_PT
+    return height / PAGE_HEIGHT_PT
+
+
 def check(record):
     problems, warnings, s = [], [], record["sections"]
     for field in FIELDS:
@@ -86,9 +126,9 @@ def check(record):
     question = s.get("Decision question", "")
     if question and not question.rstrip().endswith("?"):
         warnings.append("decision question should be one sentence ending with '?'")
-    words = len(re.findall(r"\w+", record["text"]))
-    if words > WORDS_PER_PAGE:
-        warnings.append(f"{words} words; the brief asks for one page or less (about {WORDS_PER_PAGE})")
+    pages = estimated_pages(record)
+    if pages > 1:
+        warnings.append(f"about {pages:.1f} pages when compiled; the brief asks for one page or less")
     record["measured"] = any(e.lower().startswith("[measured]") for e in evidence)
     record["problems"], record["warnings"] = problems, warnings
     return record

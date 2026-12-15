@@ -11,8 +11,8 @@ Bundle 1 lead: Wessam Elhaddad (ID 23101877)
 | 1.5 SOP acknowledgement gate | `app/sop_gate/` | **Done**: `publish_sop_version()` is the hook for task 3.7 |
 | 1.6 Booking page UI | `app/templates/bookings/`, `app/bookings/routes.py` | **Done**: screenshots in `docs/ui/` |
 | 1.7 Technician schedule UI | `app/templates/technician/`, `app/technician/routes.py` | **Done**: day and week views, cancel with reason |
-| 1.8 Report: Introduction + Architecture | `report/01-introduction.md`, `report/02-architecture.md`, `report/build/sections-1-2-introduction-architecture.docx` | **Done**: 4 pages with two figures; §2 updated to the deployed instance on 2026-12-12 (F1-6) |
-| 1.9 Research section | `docs/decisions/D4-booking-conflict-enforcement.md` (with measurement), `docs/decisions/TEMPLATE.md`, D1–D3 (owned by 2.8, 3.8, 4.8), `scripts/check_decision_records.py`, `report/04-research-and-tradeoffs.md` | **Done**: §4 compiled with D1, D3 and D4, which meets the brief's three-record minimum. D2 (3.8) is still a template (F1-7); rerun the compile command below when it is written |
+| 1.8 Report: Introduction + Architecture | `report/01-introduction.md`, `report/02-architecture.md`, `report/appendix-a-database-schema.md`, `report/build/sections-1-2-introduction-architecture.docx` | **Done**: §1 0.9 page, §2 2.6 pages with Figure 1 (A4, measured 2026-12-15); the ER diagram moved to Appendix A, which does not count toward the page limit. §2.1 has a deployment-status line: update it once the EBS volume and S3 bucket exist |
+| 1.9 Research section | `docs/decisions/D4-booking-conflict-enforcement.md` (with measurement), `docs/decisions/TEMPLATE.md`, D1–D3 (owned by 2.8, 3.8, 4.8), `scripts/check_decision_records.py`, `report/04-research-and-tradeoffs.md` | **Done**: D4 cut to one page (0.85 page). §4 compiled with D1, D3 and D4, which meets the brief's three-record minimum. D2 (3.8) is still a template (F1-7); rerun the compile command below when it is written |
 
 ## Run it locally (Windows, PowerShell)
 
@@ -45,7 +45,7 @@ Compile the research section once D1–D3 are finished:
 Rebuild the Word version of sections 1–2 after editing the Markdown:
 
 ```powershell
-.venv\Scripts\python scripts/md_to_docx.py report/build/sections-1-2-introduction-architecture.docx report/01-introduction.md report/02-architecture.md
+.venv\Scripts\python scripts/md_to_docx.py report/build/sections-1-2-introduction-architecture.docx report/01-introduction.md report/02-architecture.md report/appendix-a-database-schema.md
 ```
 
 ## What other bundles need from Bundle 1 (send them these)

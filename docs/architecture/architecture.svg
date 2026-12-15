@@ -188,7 +188,7 @@
   <!-- IAM role attached to EC2 -->
   <path d="M1190,330 L1072,330" stroke="#dd344c" stroke-width="2" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
 
-  <!-- 6: admin SSH via IGW, team IP only -->
+  <!-- 6: admin SSH via IGW, team IP only (Session Manager needs no inbound path) -->
   <path class="admin" d="M250,860 L315,860 L315,487" marker-end="url(#arrow-grey)"/>
   <g class="numg"><circle cx="315" cy="640" r="11"/><text x="315" y="644">6</text></g>
 
@@ -217,7 +217,7 @@
     <text x="30" y="1190"><tspan font-weight="700" fill="#0f6170">3</tspan>  PostgreSQL writes its files to the EBS data volume through a bind mount</text>
     <text x="30" y="1210"><tspan font-weight="700" fill="#0f6170">4</tspan>  app → S3 API over HTTPS via the frontend network, with LabRole credentials (upload SOP version, sign download URL)</text>
     <text x="870" y="1150"><tspan font-weight="700" fill="#0f6170">5</tspan>  Browser fetches the SOP PDF straight from S3 with a short-lived presigned URL</text>
-    <text x="870" y="1170"><tspan font-weight="700" fill="#5f6b73">6</tspan>  Admin SSH (TCP 22), allowed only from the team's IP address</text>
+    <text x="870" y="1170"><tspan font-weight="700" fill="#5f6b73">6</tspan>  Admin SSH (TCP 22) only from the team's IP; Session Manager also works, with no inbound port</text>
     <text x="870" y="1190"><tspan font-weight="700" fill="#5f6b73">7</tspan>  AWS CLI from the admin laptop with temporary credentials (scripts in the repository)</text>
     <text x="870" y="1210"><tspan font-weight="700" fill="#0f6170">8</tspan>  EBS snapshot of the data volume; restore to a new volume to prove recovery</text>
     <text x="30" y="1236"><tspan font-weight="700" fill="#c62828">✕</tspan>  Blocked and tested: TCP 5432 from the internet (no security-group rule and port not published); TCP 22 from any non-team IP</text>
