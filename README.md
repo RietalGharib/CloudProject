@@ -31,12 +31,14 @@ Technicians publish SOP PDFs and see the whole lab schedule. **All data is synth
 ## Repository layout
 
 ```
+.github/workflows/  GitHub Actions CI (pytest on PostgreSQL 16, decision-record check, secret hygiene, Docker build)
 app/                Flask application (bookings, SOP gate, technician pages, login, /health)
 db/                 schema.sql (loaded on first start) and seed_dev.sql (synthetic demo data)
 tests/              pytest suite, runs against a real PostgreSQL
+evidence/           verification logs and screenshots grouped by test ID (T1-T8, integration)
 scripts/            bootstrap_ec2.sh, deploy.sh, integration_check.sh, report tooling
 experiments/        measurements behind decision records D3 and D4, with results
-docs/               architecture, database, decisions (D1-D4), integration contracts, deployment notes
+docs/               architecture, database, decisions (D1-D4), integration contracts, deployment & testing docs
 report/             report sections (Markdown and Word)
 Dockerfile          app image: multi-stage, python:3.13-slim, non-root
 compose.yaml        app + db stack for EC2
@@ -160,7 +162,7 @@ bash scripts/integration_check.sh      # every line should be PASS
 
 ## Testing
 
-**Automated tests** (61 tests: booking rules, concurrency, SOP gate, pages, login, health) need a PostgreSQL:
+**Automated tests** (71 tests: booking rules, concurrency, SOP gate, pages, login, health, API, CLI, and config hygiene) need a PostgreSQL:
 
 ```bash
 docker run -d --name biolab-pg -e POSTGRES_USER=biolab -e POSTGRES_PASSWORD=biolab-local \
@@ -172,10 +174,12 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt     # Wind
 
 Use `127.0.0.1`, not `localhost`: on Windows, `localhost` tries IPv6 first and each connection stalls for seconds.
 
-**Brief test cases T1–T8:** the plan and evidence hooks are in
-[`docs/integration/integration-review.md`](docs/integration/integration-review.md); local runs of T2, T3 and T8 are in
+**Continuous integration (GitHub Actions):** `.github/workflows/ci.yml` runs on pushes to `main` and `bundle*/*` branches and on pull requests into `main`. It executes the full `pytest` suite against a `postgres:16-alpine` service container, validates research decision records (`scripts/check_decision_records.py`), checks for tracked secrets and valid shell/Compose configuration, and builds the production `Dockerfile` to verify non-root execution.
+
+**Brief test cases T1–T8:** the master verification sheet is in [`docs/testing/test-sheet.md`](docs/testing/test-sheet.md), the integration review plan is in
+[`docs/integration/integration-review.md`](docs/integration/integration-review.md), and local runs of T2, T3 and T8 are in
 [`docs/deployment/local-verification.md`](docs/deployment/local-verification.md). Evidence goes in
-`evidence/<test-id>/`.
+`evidence/<test-id>/` (see [`evidence/README.md`](evidence/README.md)).
 
 **Image measurement (decision D3):** `bash experiments/docker/measure_images.sh` (10–20 minutes).
 

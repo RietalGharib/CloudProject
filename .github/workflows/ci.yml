@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "bundle*/*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Automated tests & decision records
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: biolab
+          POSTGRES_PASSWORD: biolab-ci-password
+          POSTGRES_DB: biolab_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U biolab -d biolab_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run pytest suite against PostgreSQL 16
+        env:
+          TEST_DATABASE_URL: postgresql://biolab:biolab-ci-password@127.0.0.1:5432/biolab_test
+        run: python -m pytest -v
+
+      - name: Validate research decision records (D1-D4)
+        run: python scripts/check_decision_records.py
+
+  hygiene:
+    name: Secret hygiene, scripts & Compose config
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no secret files or keys are tracked
+        run: |
+          tracked_secrets=$(git ls-files | grep -E '(^|/)\.env$|\.pem$|\.key$|(^|/)credentials$' || true)
+          if [ -n "$tracked_secrets" ]; then
+            echo "Secret-looking files are tracked by Git:"
+            echo "$tracked_secrets"
+            exit 1
+          fi
+
+          key_hits=$(git grep -nE 'AKIA[0-9A-Z]{16}|aws_secret_access_key|BEGIN (RSA|OPENSSH) PRIVATE KEY' -- ':!scripts/integration_check.sh' ':!.github/workflows/ci.yml' || true)
+          if [ -n "$key_hits" ]; then
+            echo "Possible credentials found in tracked files:"
+            echo "$key_hits"
+            exit 1
+          fi
+
+      - name: Syntax-check shell scripts
+        run: |
+          for script in scripts/*.sh experiments/docker/*.sh; do
+            echo "Checking $script"
+            bash -n "$script"
+          done
+
+      - name: Validate Docker Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yaml config -q
+          docker compose -f compose.yaml -f compose.local.yaml config -q
+          if docker compose -f compose.yaml config | awk '/^  db:/{f=1;next} /^  [a-z]/{f=0} f' | grep -qE '^\s+ports:'; then
+            echo "FAIL: db service must not publish host ports in compose.yaml"
+            exit 1
+          fi
+
+  docker-build:
+    name: Docker image build & runtime smoke check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build -t biolab-portal-app:ci .
+
+      - name: Verify non-root user and WSGI import
+        run: |
+          uid=$(docker run --rm --entrypoint id biolab-portal-app:ci -u)
+          echo "Container UID: $uid"
+          if [ "$uid" = "0" ]; then
+            echo "FAIL: container must run as a non-root user"
+            exit 1
+          fi
+          docker run --rm --entrypoint python biolab-portal-app:ci -c "import app; print('app import ok')"
