@@ -96,5 +96,5 @@ async def healthz(_request: Request):
 app = Starlette(routes=[Route("/run", run, methods=["POST"]), Route("/healthz", healthz, methods=["GET"])])
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", force=True)
     uvicorn.run(app, host="0.0.0.0", port=PORT)

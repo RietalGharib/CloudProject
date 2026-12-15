@@ -1,6 +1,6 @@
 # Bonus: MCP server design
 
-Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: MCP server and in-app agent done and tested locally; HTTPS deployment, Claude/Codex connection and video pending
+Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: MCP server, in-app agent and Codex tested locally; HTTPS deployment, Claude connector and video pending
 
 The bonus guide asks for an MCP server with at least three tools on real data, reachable over HTTPS with token
 authentication, used by an AI agent inside the app and by Claude and Codex. This page covers the server.
@@ -99,10 +99,34 @@ docker compose -f compose.yaml -f compose.local.yaml exec app flask --app wsgi c
 The server is then at `http://127.0.0.1:8001/mcp` (local only, no HTTPS). For the Assistant page also put
 `AGENT_URL=http://agent:8002` in `.env`, and set `GEMINI_API_KEY` there or as an environment variable (never commit it).
 
+## Codex
+
+Codex runs on your own computer, so it can use the local server before anything is deployed. Tested on
+15 Dec 2026 with the Codex desktop app for Windows (free ChatGPT account): it listed the tools and used
+`whoami`, `list_equipment`, `list_my_bookings`, `book_equipment` and `cancel_booking` as Omar. The server log shows each call
+(`tool=book_equipment caller=student.omar@biolab.test status=201`).
+
+1. Create a token for the user Codex should act as, labelled after the client:
+   `docker compose ... exec app flask --app wsgi create-token student.omar@biolab.test --label codex`
+2. Put it in an environment variable, never in the config file. Windows (PowerShell):
+   `[Environment]::SetEnvironmentVariable('BIOLAB_MCP_TOKEN', '<token>', 'User')`
+   macOS/Linux: `export BIOLAB_MCP_TOKEN="<token>"`
+3. Add the server to `~/.codex/config.toml` (shared by the Codex app and the CLI):
+
+   ```toml
+   [mcp_servers.biolab]
+   url = "https://<domain>/mcp"          # local test: http://127.0.0.1:8001/mcp
+   bearer_token_env_var = "BIOLAB_MCP_TOKEN"
+   ```
+4. Fully quit and reopen Codex (File → Quit) so it reads the new variable and config, then ask it to use the
+   biolab tools. In the CLI, `/mcp` lists the connected server and its tools.
+
+To revoke: `flask --app wsgi list-tokens <email>`, then `revoke-token <id>`.
+
 ## Still to do
 
 1. **HTTPS on EC2:** a domain or subdomain pointing at the instance, a reverse proxy (for example Caddy, which gets a
    free certificate automatically) publishing port 443, and port 443 opened in `biolab-web-sg`. The URL must be
    `https://<domain>/mcp` on port 443.
-2. **Claude** custom connector and **Codex** configuration, both with a token in the `Authorization` header.
+2. **Claude** custom connector (needs the public HTTPS URL), and switching Codex's `url` to the HTTPS address for the video.
 3. README section (setup, deployment, Claude steps, Codex snippet), architecture diagram and the demo video (agent, Claude, Codex, one 401).

@@ -246,5 +246,6 @@ def create_app():
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    # force=True: the MCP SDK installs its own handler first, which would make this a no-op.
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", force=True)
     uvicorn.run(create_app(), host="0.0.0.0", port=PORT, proxy_headers=True, forwarded_allow_ips="*")
