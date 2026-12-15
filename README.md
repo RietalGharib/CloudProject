@@ -162,7 +162,7 @@ bash scripts/integration_check.sh      # every line should be PASS
 
 ## Testing
 
-**Automated tests** (71 tests: booking rules, concurrency, SOP gate, pages, login, health, API, CLI, and config hygiene) need a PostgreSQL:
+**Automated tests** (75 tests: booking rules, concurrency, SOP gate, pages, login, health, API, CLI, config, and hygiene) need a PostgreSQL:
 
 ```bash
 docker run -d --name biolab-pg -e POSTGRES_USER=biolab -e POSTGRES_PASSWORD=biolab-local \
@@ -174,9 +174,9 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt     # Wind
 
 Use `127.0.0.1`, not `localhost`: on Windows, `localhost` tries IPv6 first and each connection stalls for seconds.
 
-**Continuous integration (GitHub Actions):** `.github/workflows/ci.yml` runs on pushes to `main` and `bundle*/*` branches and on pull requests into `main`. It executes the full `pytest` suite against a `postgres:16-alpine` service container, validates research decision records (`scripts/check_decision_records.py`), checks for tracked secrets and valid shell/Compose configuration, and builds the production `Dockerfile` to verify non-root execution.
+**Continuous integration (GitHub Actions & SonarCloud):** `.github/workflows/ci.yml` runs on pushes to `main` and `bundle*/*` branches and on pull requests into `main`. It checks Python syntax/imports (`ruff`) and LF shell endings, verifies `db/schema.sql` + `db/seed_dev.sql` load cleanly on PostgreSQL 16, runs `pytest` with an 85% coverage gate, validates research decision records (`scripts/check_decision_records.py`), enforces secret and Compose hygiene, builds and smoke-tests the non-root `Dockerfile`, and runs SonarCloud Code Analysis (`sonar-project.properties`) once `SONAR_TOKEN` is added in repository Secrets.
 
-**Brief test cases T1–T8:** the master verification sheet is in [`docs/testing/test-sheet.md`](docs/testing/test-sheet.md), the integration review plan is in
+**Brief test cases T1–T8, demo script & AI declaration:** the master verification sheet is in [`docs/testing/test-sheet.md`](docs/testing/test-sheet.md), the live demo script (task 6.4) is in [`docs/testing/demo-script.md`](docs/testing/demo-script.md), the AI-assistance declaration (task 6.3) is in [`docs/testing/ai-assistance-declaration.md`](docs/testing/ai-assistance-declaration.md), the integration review plan is in
 [`docs/integration/integration-review.md`](docs/integration/integration-review.md), and local runs of T2, T3 and T8 are in
 [`docs/deployment/local-verification.md`](docs/deployment/local-verification.md). Evidence goes in
 `evidence/<test-id>/` (see [`evidence/README.md`](evidence/README.md)).

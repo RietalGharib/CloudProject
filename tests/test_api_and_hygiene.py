@@ -1,10 +1,10 @@
-"""Additional API, CLI, and repository configuration tests (Bundle 6)."""
-from datetime import datetime, time
+"""Additional API, CLI, config, routing, and repository hygiene tests (Bundle 6)."""
+from datetime import date, datetime, time
 from pathlib import Path
 
 import pytest
 
-from app import create_app
+from app import config, create_app, timeutil
 from tests.conftest import CAIRO, next_workday
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,6 +131,45 @@ def test_api_schedule_exposes_student_name_only_to_technicians(app, lab, conn):
     assert tech_schedule["bookings"][0]["student"] == "Omar Student"
 
 
+def test_index_redirects_by_authentication_and_role(app, lab):
+    anon = app.test_client()
+    res = anon.get("/")
+    assert res.status_code == 302
+    assert res.headers["Location"].endswith("/login")
+
+    student = app.test_client()
+    sign_in(student, lab["student"])
+    res = student.get("/")
+    assert res.status_code == 302
+    assert res.headers["Location"].endswith("/bookings/new")
+
+    tech = app.test_client()
+    sign_in(tech, lab["technician"])
+    res = tech.get("/")
+    assert res.status_code == 302
+    assert res.headers["Location"].endswith("/technician/schedule")
+
+
+def test_sop_acknowledge_requires_checkbox_and_valid_version(app, lab):
+    client = app.test_client()
+    sign_in(client, lab["student"])
+
+    no_checkbox = client.post(
+        "/acknowledgements",
+        data={"csrf_token": TOKEN, "sop_version_id": lab["version"]["id"], "next": "/bookings/new"},
+        follow_redirects=True,
+    )
+    assert b"Tick the box" in no_checkbox.data
+
+    bad_version = client.post(
+        "/acknowledgements",
+        data={"csrf_token": TOKEN, "sop_version_id": 999999, "confirm": "1", "next": "/bookings/new"},
+        follow_redirects=True,
+    )
+    assert bad_version.status_code == 200
+    assert b"Acknowledgement recorded" not in bad_version.data
+
+
 def test_cli_list_users_and_unknown_set_password(app, lab):
     runner = app.test_cli_runner()
     listed = runner.invoke(args=["list-users"])
@@ -145,6 +184,35 @@ def test_cli_list_users_and_unknown_set_password(app, lab):
     )
     assert missing.exit_code != 0
     assert "No account with email" in missing.output
+
+
+def test_config_from_environment_validates_required_vars_and_flags(monkeypatch):
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(RuntimeError, match="SECRET_KEY, DATABASE_URL"):
+        config.from_environment()
+
+    monkeypatch.setenv("SECRET_KEY", "a" * 64)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://biolab:pw@db:5432/biolab")
+    monkeypatch.delenv("ENABLE_DEV_LOGIN", raising=False)
+    cfg = config.from_environment()
+    assert cfg["ENABLE_DEV_LOGIN"] is False
+    assert cfg["SESSION_COOKIE_HTTPONLY"] is True
+    assert cfg["SESSION_COOKIE_SAMESITE"] == "Lax"
+    assert cfg["APP_TIMEZONE"] == "Africa/Cairo"
+
+    monkeypatch.setenv("ENABLE_DEV_LOGIN", "true")
+    assert config.from_environment()["ENABLE_DEV_LOGIN"] is True
+
+
+def test_timeutil_parse_helpers_handle_invalid_values():
+    fallback = date(2026, 12, 7)
+    assert timeutil.parse_date("2026-12-10", fallback) == date(2026, 12, 10)
+    assert timeutil.parse_date("not-a-date", fallback) == fallback
+    assert timeutil.parse_date("", fallback) == fallback
+    assert timeutil.parse_time("09:30") == time(9, 30)
+    assert timeutil.parse_time("25:99") is None
+    assert timeutil.parse_time("") is None
 
 
 def test_env_example_matches_contract_keys_and_disables_dev_login():
