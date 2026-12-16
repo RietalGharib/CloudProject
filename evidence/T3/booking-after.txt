@@ -1,0 +1,7 @@
+Wed Dec 16 18:26:55 UTC 2026
+a84c300d53ba
+44a977a0941a
+6|Autoclave AC-01|["2026-12-17 06:00:00+00","2026-12-17 06:15:00+00")||confirmed|2026-12-16 18:20:13.687528+00|
+7|PCR thermocycler PCR-01|["2026-12-20 06:00:00+00","2026-12-20 06:15:00+00")|T3 persistence test|cancelled|2026-12-16 18:22:56.111591+00|2026-12-16 18:24:30.580744+00
+app: Up 25 seconds (healthy)
+db: Up 36 seconds (healthy)
