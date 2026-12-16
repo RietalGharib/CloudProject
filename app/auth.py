@@ -23,7 +23,7 @@ import time
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app import db
+from app import api_tokens, db
 from app.security import safe_next
 
 bp = Blueprint("auth", __name__)
@@ -88,8 +88,28 @@ throttle = LoginThrottle()
 
 # -------------------------------------------------------------- current user
 
+def bearer_token():
+    """The token from "Authorization: Bearer <token>" on an /api/ request, else None.
+
+    Tokens are accepted on the JSON API only, never on the HTML pages.
+    """
+    if not request.path.startswith("/api/"):
+        return None
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    return token.strip()
+
+
 def load_current_user():
     g.user = None
+    token = bearer_token()
+    if token is not None:
+        # A request that sends a token is judged by the token alone: an invalid
+        # one gives 401 even if the browser also has a signed-in session.
+        with db.transaction() as conn:
+            g.user = api_tokens.user_for_token(conn, token)
+        return
     user_id = session.get("user_id")
     if user_id is None:
         return

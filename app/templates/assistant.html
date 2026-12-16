@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Lab assistant</h1>
+  <p class="lede">Ask in plain language, for example “Book the autoclave tomorrow afternoon for an hour” or
+    “Cancel my PCR booking on Monday”. The assistant acts as you, with your permissions, and shows every step it takes.
+    It cannot acknowledge safety procedures for you.</p>
+</div>
+
+<section class="panel assistant">
+  <ol id="chat" class="chat" aria-live="polite"></ol>
+  <form id="ask" class="chat-form">
+    <label for="message" class="visually-hidden">Message</label>
+    <textarea id="message" name="message" rows="2" maxlength="1000" required
+              placeholder="What would you like to do?"></textarea>
+    <button type="submit" class="button primary">Send</button>
+  </form>
+  <p class="muted small">AI answers can be wrong. Check “My bookings” for the real state.</p>
+</section>
+<script src="{{ url_for('static', filename='js/assistant.js') }}" defer></script>
+{% endblock %}

@@ -66,4 +66,6 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
 # create its own database pool after the fork. --no-control-socket: gunicorn 27's
 # admin socket is unused here and would need a writable home directory, which
 # the read-only container filesystem (compose.yaml) deliberately doesn't give it.
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "--no-control-socket", "wsgi:app"]
+# --timeout 90: the bonus AI assistant page waits for a multi-step agent run
+# (the agent itself gives up after 75 s); every other page answers in milliseconds.
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "90", "--access-logfile", "-", "--no-control-socket", "wsgi:app"]

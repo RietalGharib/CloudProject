@@ -86,9 +86,84 @@ services:
       retries: 3
       start_period: 20s
 
+  # --- Bonus: MCP server (docs/bonus/mcp-design.md). Off unless the "bonus"
+  # profile is enabled:  docker compose --profile bonus up -d --build
+  # The core app never depends on it.
+  mcp:
+    <<: *common
+    profiles: ["bonus"]
+    build: ./mcp_server
+    image: biolab-portal-mcp:latest
+    environment:
+      BIOLAB_APP_URL: http://app:8000                       # calls the app's JSON API, never the database
+      MCP_DOMAIN: ${MCP_DOMAIN:-}                           # public name; empty = local only
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - frontend                        # NOT backend: no network path to PostgreSQL at all
+    # No ports here: on EC2 only the HTTPS reverse proxy is published (port 443).
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # --- Bonus: in-app AI agent (Gemini). Same "bonus" profile. It discovers its
+  # tools from the MCP server and calls nothing else of ours.
+  agent:
+    <<: *common
+    profiles: ["bonus"]
+    build: ./agent_service
+    image: biolab-portal-agent:latest
+    environment:
+      BIOLAB_MCP_URL: http://mcp:8001/mcp
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}               # only this secret, not the whole .env
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      GEMINI_BACKUP_MODELS: ${GEMINI_BACKUP_MODELS:-gemini-3.5-flash-lite,gemini-3.1-flash-lite}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Africa/Cairo}
+    depends_on:
+      mcp:
+        condition: service_healthy
+    networks:
+      - frontend                        # to reach mcp and the Gemini API; no path to the database
+    # No ports: only the app (Assistant page) calls it, at http://agent:8002
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # --- Bonus: HTTPS reverse proxy for the MCP server. Caddy gets and renews a free
+  # Let's Encrypt certificate for MCP_DOMAIN by itself (TLS-ALPN challenge on 443,
+  # because the app already owns port 80). Only /mcp and /healthz are forwarded.
+  proxy:
+    <<: *common
+    profiles: ["bonus"]
+    image: caddy:2.11.9
+    environment:
+      MCP_DOMAIN: ${MCP_DOMAIN:-}                       # must be set when using the bonus profile on EC2
+    ports:
+      - "443:443"                       # the only bonus port open to the internet
+    volumes:
+      - ./mcp_server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data                # certificates survive restarts (Let's Encrypt rate limits)
+      - caddy-config:/config
+    depends_on:
+      mcp:
+        condition: service_healthy
+    networks:
+      - frontend
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   # internal: true = no route out of this network at all. The database can talk
   # to the app and nothing else (no outbound internet either).
   backend:
     internal: true
   frontend: {}
+
+volumes:
+  caddy-data:      # bonus proxy only
+  caddy-config:

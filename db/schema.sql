@@ -29,6 +29,25 @@ CREATE TABLE users (
 );
 
 -- -----------------------------------------------------------------------------
+-- api_tokens: personal bearer tokens for the JSON API and the MCP server
+-- (bonus, Bundle 4). Only a SHA-256 hash is stored; the token itself is shown
+-- once by `flask --app wsgi create-token`. A token acts as its user, with that
+-- user's role, so every rule and ownership check in the app still applies.
+-- Also in db/migrations/001_api_tokens.sql for databases created earlier.
+-- -----------------------------------------------------------------------------
+CREATE TABLE api_tokens (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id      BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    token_hash   TEXT        NOT NULL UNIQUE,
+    label        TEXT        NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_used_at TIMESTAMPTZ,
+    revoked_at   TIMESTAMPTZ,
+    CONSTRAINT api_tokens_label_length CHECK (char_length(label) BETWEEN 1 AND 100)
+);
+CREATE INDEX api_tokens_user_idx ON api_tokens (user_id);
+
+-- -----------------------------------------------------------------------------
 -- equipment: bookable devices. Retired devices are deactivated, never deleted,
 -- so their booking and SOP history stays intact.
 -- -----------------------------------------------------------------------------

@@ -34,6 +34,11 @@ def init_app(app):
     def check_csrf():
         if request.method not in UNSAFE_METHODS:
             return
+        # API requests authenticated with a bearer token carry no cookie, so a
+        # forged cross-site request can't use them: CSRF doesn't apply. The
+        # token itself is checked in auth.load_current_user.
+        if request.path.startswith("/api/") and request.headers.get("Authorization", "").lower().startswith("bearer "):
+            return
         sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
         expected = session.get("csrf_token", "")
         if not expected or not hmac.compare_digest(sent, expected):

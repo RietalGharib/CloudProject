@@ -13,7 +13,7 @@ Technicians publish SOP PDFs and see the whole lab schedule. **All data is synth
 | Database | PostgreSQL 16 (`postgres:16-alpine`), data on a separate EBS volume |
 | Files | SOP PDFs in a private, versioned S3 bucket, served through presigned URLs |
 | Cloud | One EC2 `t3.small` (Amazon Linux 2023) in the public subnet of a custom VPC, `us-east-1` |
-| Run | Docker Compose: services `app` and `db` |
+| Run | Docker Compose: services `app` and `db` (the optional bonus adds `mcp`, `agent` and `proxy`) |
 
 ![Architecture](docs/architecture/architecture.png)
 
@@ -26,7 +26,8 @@ Technicians publish SOP PDFs and see the whole lab schedule. **All data is synth
 5. [Testing](#testing)
 6. [Troubleshooting](#troubleshooting)
 7. [Teardown and cleanup](#teardown-and-cleanup)
-8. [Team](#team)
+8. [Bonus (optional): AI agent and MCP server](#bonus-optional-ai-agent-and-mcp-server)
+9. [Team](#team)
 
 ## Repository layout
 
@@ -44,6 +45,11 @@ Dockerfile          app image: multi-stage, python:3.13-slim, non-root
 compose.yaml        app + db stack for EC2
 compose.local.yaml  local-development override (named volume, demo data, dev login)
 .env.example        every configuration key, placeholders only
+
+# Bonus only (optional, see the Bonus section):
+mcp_server/         MCP server, its Dockerfile and the Caddy HTTPS proxy config
+agent_service/      in-app AI agent (Gemini) and its Dockerfile
+docs/bonus/         bonus design notes and architecture diagram
 ```
 
 The names, ports, environment variables and AWS resource names everyone builds against are in
@@ -216,6 +222,140 @@ Use `127.0.0.1`, not `localhost`: on Windows, `localhost` tries IPv6 first and e
 7. Delete the security group, subnets, route tables, detach and delete the internet gateway, then delete the VPC.
 
 The full cost estimate and the tested cleanup checklist are owned by task 5.5/5.6.
+
+## Bonus (optional): AI agent and MCP server
+
+> **Not part of the required project.** Everything above is the required project and runs without this section.
+> The bonus services only start with the Compose profile `bonus`; without it, `docker compose up` starts `app`
+> and `db` exactly as before. Design details: [`docs/bonus/mcp-design.md`](docs/bonus/mcp-design.md).
+
+![Bonus architecture](docs/bonus/architecture.svg)
+
+What it adds:
+
+- **MCP server** (`mcp_server/`): 7 typed tools over Streamable HTTP at `https://<MCP_DOMAIN>/mcp`. Every request
+  needs `Authorization: Bearer <token>`; a missing or wrong token gets **401**. Each token belongs to one user and
+  every tool calls the app's JSON API with that token, so the app's own rules (roles, ownership, SOP gate, overlaps)
+  apply. The MCP server has no database access.
+- **In-app AI agent** (`agent_service/`, Google Gemini free tier): the **Assistant** page in the portal. The agent
+  discovers its tools from the MCP server and calls them in a loop (decide → call → read result → continue).
+- **HTTPS proxy** (Caddy): port 443 with a free Let's Encrypt certificate, forwarding only `/mcp`.
+- The same server is used by the app's agent, **Claude** (custom connector) and **Codex**.
+
+### Tools
+
+| Tool | Read / write | Inputs | What it does |
+|---|---|---|---|
+| `whoami` | read | none | Name, email and role of the token's user |
+| `list_equipment` | read | none | Active devices; for students also `sop_state` (acknowledged / required / stale / none) |
+| `get_day_schedule` | read | `equipment_id` (int ≥ 1), `date` (YYYY-MM-DD) | Opening hours and bookings that day (students don't see who booked) |
+| `find_free_slots` | read | `equipment_id`, `date`, `duration_minutes` (15–480, steps of 15) | Start times free for the whole duration |
+| `list_my_bookings` | read | none | The caller's upcoming bookings and recent history |
+| `book_equipment` | **write** | `equipment_id`, `date`, `start_time` (HH:MM, :00/:15/:30/:45), `duration_minutes`, `purpose` (≤ 500 chars) | Creates a booking |
+| `cancel_booking` | **write** (destructive) | `booking_id` (int ≥ 1), `reason` (≤ 500 chars) | Students: own bookings only; technicians: any, with a reason |
+
+Acknowledging an SOP is deliberately **not** a tool: a person must confirm they read a safety procedure themselves.
+
+### Environment variables (in `.env`, never committed)
+
+| Variable | Example | Purpose |
+|---|---|---|
+| `MCP_DOMAIN` | `biolab-mcp.duckdns.org` | Public name of the MCP server; Caddy gets the certificate for it |
+| `AGENT_URL` | `http://agent:8002` | Turns on the Assistant page (leave empty without the bonus) |
+| `GEMINI_API_KEY` | from [Google AI Studio](https://aistudio.google.com) | The agent's model key |
+| `GEMINI_MODEL`, `GEMINI_BACKUP_MODELS` | `gemini-3.5-flash` | Optional; backups are used when the free tier is busy |
+| `COMPOSE_PROFILES` | `bonus` | Optional; makes every `docker compose` command (and `deploy.sh`) include the bonus services |
+
+### Run locally
+
+```bash
+docker compose -f compose.yaml -f compose.local.yaml --profile bonus up -d --build
+# only for a database created before the bonus existed: add the token table
+docker compose -f compose.yaml -f compose.local.yaml exec -T db psql -U biolab -d biolab < db/migrations/001_api_tokens.sql
+```
+
+- MCP server: `http://127.0.0.1:8001/mcp`, or through the proxy at `https://localhost:8443/mcp` (self-signed).
+- Assistant page: put `AGENT_URL=http://agent:8002` and `GEMINI_API_KEY=...` in `.env`, then open
+  <http://127.0.0.1:8080/assistant/>.
+
+### Deploy on EC2
+
+Do this after the required deployment works (sections above).
+
+1. **Fixed public IP.** Allocate an Elastic IP and associate it with `biolab-ec2`, so the address doesn't change when
+   the lab session restarts. Release it during teardown.
+2. **Domain name.** Any domain works. Free option: sign in at [duckdns.org](https://www.duckdns.org), create a
+   subdomain (e.g. `biolab-mcp`) and set it to the Elastic IP. Check: `nslookup biolab-mcp.duckdns.org`.
+3. **Open port 443.** Add an inbound rule to `biolab-web-sg`: HTTPS, TCP 443, source `0.0.0.0/0`.
+4. **Configure.** In `/opt/biolab-portal/.env` add `MCP_DOMAIN=...`, `AGENT_URL=http://agent:8002`,
+   `GEMINI_API_KEY=...` and `COMPOSE_PROFILES=bonus` (type the key in on the instance; never paste it into chat or git).
+5. **Add the token table** (only if the database was created before this branch):
+   `docker compose exec -T db psql -U biolab -d biolab < db/migrations/001_api_tokens.sql`
+6. **Start:** `docker compose up -d --build`, then `docker compose ps`: `proxy`, `mcp` and `agent` should be running
+   and healthy. `docker compose logs proxy` should show "certificate obtained successfully".
+7. **Check from your own computer:**
+   ```bash
+   curl https://<MCP_DOMAIN>/healthz                     # {"status":"ok"}
+   curl -i -X POST https://<MCP_DOMAIN>/mcp              # HTTP/1.1 401, WWW-Authenticate: Bearer
+   ```
+
+### Tokens
+
+One token per user **and** per client, so each can be revoked on its own. The token is printed once; store it in the
+client's secret setting or an environment variable, never in a file in the repository.
+
+```bash
+docker compose exec app flask --app wsgi create-token student.omar@biolab.test --label claude
+docker compose exec app flask --app wsgi list-tokens student.omar@biolab.test      # never shows tokens
+docker compose exec app flask --app wsgi revoke-token <id>
+```
+
+### Claude (custom connector)
+
+1. The server must be running at `https://<MCP_DOMAIN>/mcp` (Claude connects from Anthropic's cloud, so `localhost`
+   does not work).
+2. In Claude: **Settings → Connectors → Add custom connector**.
+3. Name: `BioLab Portal`; URL: `https://<MCP_DOMAIN>/mcp` (with the `/mcp` path).
+4. Authentication: add the request header `Authorization` with the value `Bearer <token>` (not OAuth).
+5. Enable the connector in a chat and ask, for example, "What lab equipment can I book tomorrow afternoon?".
+
+To change the token, remove the connector and add it again. Free Claude accounts can have one custom connector.
+
+### Codex
+
+Put the token in an environment variable, never in the config file:
+
+```bash
+export BIOLAB_MCP_TOKEN="<token>"                                              # macOS / Linux
+```
+```powershell
+[Environment]::SetEnvironmentVariable('BIOLAB_MCP_TOKEN', '<token>', 'User')   # Windows, then reopen Codex
+```
+
+Add to `~/.codex/config.toml` (used by both the Codex app and the CLI):
+
+```toml
+[mcp_servers.biolab]
+url = "https://<MCP_DOMAIN>/mcp"
+bearer_token_env_var = "BIOLAB_MCP_TOKEN"
+```
+
+Fully quit and reopen Codex. In the CLI, `/mcp` lists the server and its 7 tools; then ask Codex to use them.
+
+### Bonus troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `proxy` logs show certificate errors | Domain doesn't point at the Elastic IP, or port 443 is closed | Check `nslookup`, the 443 rule; then `docker compose restart proxy` |
+| `proxy` exits at start | `MCP_DOMAIN` is empty | Set it in `.env` |
+| `421` / "Invalid Host header" | Requests use a name other than `MCP_DOMAIN` | Use exactly `https://<MCP_DOMAIN>/mcp` |
+| 401 although a token is sent | Token revoked, mistyped, or `Bearer ` prefix missing | `list-tokens`, or create a new one |
+| A tool says "acknowledge the SOP first" | Working as designed: SOP gate | The user acknowledges it on the website |
+| Assistant page: "AI service is busy" | Gemini free tier overloaded | Wait a minute; backup models are tried automatically |
+| No "Assistant" link in the menu | `AGENT_URL` not set | Add it to `.env` and recreate `app` |
+| Codex doesn't list the tools | It started before the variable was set | Quit Codex completely (File → Quit) and reopen |
+
+Teardown: the bonus adds the Elastic IP (release it) and the `caddy-data` volume (removed with `docker compose down -v`).
 
 ## Team
 

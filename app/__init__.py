@@ -15,12 +15,13 @@ def create_app(test_config=None):
     cli.init_app(app)
     app.before_request(auth.load_current_user)
 
+    from app.assistant import bp as assistant_bp
     from app.bookings.api import bp as bookings_api_bp
     from app.bookings.routes import bp as bookings_bp
     from app.sop_gate.routes import bp as sop_gate_bp
     from app.technician.routes import bp as technician_bp
 
-    for blueprint in (auth.bp, bookings_bp, bookings_api_bp, sop_gate_bp, technician_bp):
+    for blueprint in (auth.bp, assistant_bp, bookings_bp, bookings_api_bp, sop_gate_bp, technician_bp):
         app.register_blueprint(blueprint)
     # Other bundles register their blueprints here, using the endpoint names
     # agreed in docs/integration/contracts.md (health, sops, equipment).

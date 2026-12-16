@@ -24,6 +24,7 @@
           {% if has_endpoint('equipment.index') %}<a href="{{ url_for('equipment.index') }}">Equipment</a>{% endif %}
         {% endif %}
         {% if has_endpoint('sops.index') %}<a href="{{ url_for('sops.index') }}">SOPs</a>{% endif %}
+        {% if config.AGENT_URL %}<a href="{{ url_for('assistant.page') }}" {% if ep == 'assistant.page' %}aria-current="page"{% endif %}>Assistant</a>{% endif %}
       </nav>
       <div class="usermenu">
         <span class="who">{{ g.user.full_name }}<span class="role-tag">{{ g.user.role }}</span></span>

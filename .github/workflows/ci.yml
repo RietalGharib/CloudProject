@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "bundle*/*"
+      - "bonus/*"
   pull_request:
     branches:
       - main
@@ -30,8 +31,8 @@ jobs:
       - name: Install ruff
         run: pip install ruff
 
-      - name: Run static checks on Python code (syntax, undefined names, unused imports)
-        run: ruff check --select E9,F63,F7,F82,F401 app tests scripts
+      - name: Run static checks on Python code (app, tests, scripts, MCP & agent)
+        run: ruff check --select E9,F63,F7,F82,F401 app tests scripts mcp_server agent_service
 
       - name: Verify shell scripts use LF line endings (no CRLF)
         run: |
@@ -75,13 +76,17 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt pytest-cov
 
-      - name: Verify db/schema.sql and db/seed_dev.sql load cleanly
+      - name: Verify db/schema.sql, seed_dev.sql, and migrations load cleanly
         env:
           PGPASSWORD: biolab-ci-password
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
           psql -h 127.0.0.1 -U biolab -d biolab_test -v ON_ERROR_STOP=1 -c "CREATE DATABASE biolab_seed_check;"
           psql -h 127.0.0.1 -U biolab -d biolab_seed_check -v ON_ERROR_STOP=1 -f db/schema.sql -f db/seed_dev.sql >/dev/null
+          for migration in db/migrations/*.sql; do
+            echo "Checking idempotency of $migration"
+            psql -h 127.0.0.1 -U biolab -d biolab_seed_check -v ON_ERROR_STOP=1 -f "$migration" >/dev/null
+          done
 
       - name: Run pytest suite with coverage gate (>=85%)
         env:
@@ -134,36 +139,45 @@ jobs:
             bash -n "$script"
           done
 
-      - name: Validate Docker Compose configuration
+      - name: Validate Docker Compose configuration (core and bonus profile)
         run: |
           cp .env.example .env
           docker compose -f compose.yaml config -q
           docker compose -f compose.yaml -f compose.local.yaml config -q
-          if docker compose -f compose.yaml config | awk '/^  db:/{f=1;next} /^  [a-z]/{f=0} f' | grep -qE '^\s+ports:'; then
+          MCP_DOMAIN=biolab-mcp.example.test docker compose -f compose.yaml --profile bonus config -q
+          docker compose -f compose.yaml -f compose.local.yaml --profile bonus config -q
+          if docker compose -f compose.yaml --profile bonus config | awk '/^  db:/{f=1;next} /^  [a-z]/{f=0} f' | grep -qE '^\s+ports:'; then
             echo "FAIL: db service must not publish host ports in compose.yaml"
             exit 1
           fi
 
   docker-build:
-    name: Docker image build & runtime smoke check
+    name: Docker image builds & non-root smoke checks
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Build production Docker image
-        run: docker build -t biolab-portal-app:ci .
-
-      - name: Verify non-root user and WSGI import
+      - name: Build production app, MCP server, and AI agent Docker images
         run: |
-          uid=$(docker run --rm --entrypoint id biolab-portal-app:ci -u)
-          echo "Container UID: $uid"
-          if [ "$uid" = "0" ]; then
-            echo "FAIL: container must run as a non-root user"
-            exit 1
-          fi
+          docker build -t biolab-portal-app:ci .
+          docker build -t biolab-portal-mcp:ci ./mcp_server
+          docker build -t biolab-portal-agent:ci ./agent_service
+
+      - name: Verify non-root users and Python imports in all containers
+        run: |
+          for image in biolab-portal-app:ci biolab-portal-mcp:ci biolab-portal-agent:ci; do
+            uid=$(docker run --rm --entrypoint id "$image" -u)
+            echo "$image UID: $uid"
+            if [ "$uid" = "0" ]; then
+              echo "FAIL: $image must run as a non-root user"
+              exit 1
+            fi
+          done
           docker run --rm --entrypoint python biolab-portal-app:ci -c "import app; print('app import ok')"
+          docker run --rm --entrypoint python biolab-portal-mcp:ci -c "import server; print('mcp server import ok')"
+          docker run --rm --entrypoint python biolab-portal-agent:ci -c "import agent, server; print('agent service import ok')"
 
   sonarcloud:
     name: SonarCloud Code Analysis
