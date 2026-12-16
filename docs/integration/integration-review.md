@@ -66,8 +66,8 @@ The brief asks for: working local multi-container system, Dockerfile + Compose, 
 
 | # | Risk or restriction | Effect if ignored | Owner | Mitigation |
 |---|---|---|---|---|
-| K1 | No S3 code yet: SOP upload, open and list pages (3.6/3.7/5.8) and the bucket (3.5) | R5 and T4 fail; workflow 2 (publish SOPs) can't be shown; FR-6/FR-7 unmet | Bundle 3 | Build against contracts §5–§7 and `publish_sop_version()`; F1-8 |
-| K2 | EBS data volume not created or mounted yet (3.3) | T3 on EBS, the stop/start demo (F0-1) and T5 snapshot/restore can't run | Bundle 3, then 4 | Follow `docs/deployment/ec2-session-runbook.md` §D |
+| K1 | No S3 code on `main` yet: SOP upload, open and list pages (3.6/3.7/5.8). The bucket exists (2026-12-16) and the pages are in PR #5 | R5 and T4 fail; workflow 2 (publish SOPs) can't be shown; FR-6/FR-7 unmet | Bundle 3 | Build against contracts §5–§7 and `publish_sop_version()`; F1-8 |
+| K2 | EBS data volume created and mounted 2026-12-16, but the database is not on it until the app is deployed | T3 on EBS, the stop/start demo (F0-1) and T5 snapshot/restore can't run | Bundle 3, then 4 | Follow `docs/deployment/ec2-session-runbook.md` §D |
 | K3 | ~~Port 80 open only to one `/32`~~ Closed 2026-12-14 | Graders' browsers can't reach the app during the demo (R1) | Bundle 2 | F1-1 fixed: TCP 80 is open to `0.0.0.0/0`. `integration_check.sh` confirms it once the stack is deployed |
 | K4 | Learner Lab can't create IAM roles or policies | No custom least-privilege role | Bundle 3 | Use `LabInstanceProfile`/`LabRole`; document its policy; `aws iam create-user` → AccessDenied as the denied test |
 | K5 | Lab sessions end after 4 h: instance stops, public IP changes, presigned URLs signed with session credentials stop working | Dead links and a wrong URL in the demo | Bundles 2, 6 | Record the new IP after each start (`public-ip-procedure.md`); generate SOP links live (F0-7) |
@@ -114,7 +114,7 @@ Run `integration_check.sh` on the deployed instance first; every line should be 
 
 ## Deployed resource inventory (fill in after deployment, for C3)
 
-Filled 2026-12-12 from Bundle 2's records (`docs/deployment/networking.md`, `security-groups.md`, `ec2-configuration.md`, all dated 2026-12-11); security group rechecked 2026-12-14 against Bundle 2's update. Confirm with `aws ec2 describe-*` output at Review 2.
+Filled 2026-12-12 from Bundle 2's records (`docs/deployment/networking.md`, `security-groups.md`, `ec2-configuration.md`, all dated 2026-12-11); security group rechecked 2026-12-14 against Bundle 2's update. EBS and S3 rows added 2026-12-16 from Bundle 3's records (`docs/storage/aws-storage-configuration.md` in PR #5, not yet merged). Confirm with `aws ec2 describe-*` output at Review 2.
 
 | Name tag | Type | AWS ID | Notes |
 |---|---|---|---|
@@ -127,9 +127,9 @@ Filled 2026-12-12 from Bundle 2's records (`docs/deployment/networking.md`, `sec
 | (main, unnamed) | Route table | rtb-0829bcf0344255bad | VPC default, local only, no subnet associated |
 | biolab-web-sg | Security group | sg-05371a44031c388e2 | 22 from team IP /32; 80 from 0.0.0.0/0 (changed from one /32 on 2026-12-14, F1-1); no 5432 |
 | biolab-ec2 | EC2 instance | i-08b83b1807e7954af | t3.small, AL2023 `ami-00be561c77abfcb70`, private 10.0.1.59, LabInstanceProfile, IMDSv2 required, hop limit 2 |
-| biolab-data | EBS volume | not created yet | gp3 10 GiB, us-east-1a (3.3) |
-| biolab-data-YYYYMMDD | EBS snapshot | not created yet | (3.4) |
-| biolab-sops-… | S3 bucket | not created yet | BPA on, versioning on (3.5) |
+| biolab-data | EBS volume | vol-0c26563ee499be224 | gp3 10 GiB, us-east-1a, encrypted; mounted at `/mnt/biolab-data` by UUID (3.3) |
+| biolab-data-20261216 | EBS snapshot | snap-02a9546e7c340b9a4 | Of `biolab-data`; restore to a new volume verified at file level (3.4) |
+| biolab-sop-documents-23102371 | S3 bucket | biolab-sop-documents-23102371 | BPA on, versioning on, SSE-S3 encryption (3.5); name differs from the plan (F1-11) |
 
 ## Findings log (Reviews 1 and 2)
 
@@ -141,7 +141,8 @@ Filled 2026-12-12 from Bundle 2's records (`docs/deployment/networking.md`, `sec
 | F1-4 | 2026-12-12 | Report §4 still listed D1 and D3 as pending. The compiler kept only the first line of wrapped bullets (D1's measurement was cut off) and summarised D3's choice as "D."; `md_to_docx.py` turned wrapped bullet lines into separate paragraphs | Major | 1.9 | Both scripts fixed; §4 recompiled (Markdown and Word); sections 1–2 output checked identical | Fixed 2026-12-12, Bundle 1 |
 | F1-5 | 2026-12-12 | `integration_check.sh` missed an All-traffic inbound rule (it has no port number) when checking 5432 and SSH, missed SSH open over IPv6, and did not check port 80 | Minor | 1.3 | Queries fixed and tested offline against sample security groups; port 80 check added | Fixed 2026-12-12, Bundle 1 |
 | F1-6 | 2026-12-12 | Report §2 called the EC2 setup "proposed" and described T6 only in the future tense | Minor | 1.8 | Updated to the deployed instance and the network tests already passed; Word version rebuilt | Fixed 2026-12-12, Bundle 1 |
-| F1-7 | 2026-12-12 | Decision record D2 (EBS vs S3) is still the template | Major (not a blocker: D1, D3, D4 meet the three-record minimum) | Eyad (3.8) | Write it, then run `python scripts/check_decision_records.py --compile --docx` | Open |
-| F1-8 | 2026-12-12 | No S3 integration in the app: `sops.upload`, `sops.open`, `sops.index` not registered (row 1.12) | Blocker (R5, T4, FR-6/7) | Bundle 3 (3.6/3.7), 5.8 | See K1 | Open |
+| F1-7 | 2026-12-12 | Decision record D2 (EBS vs S3) is still the template | Major (not a blocker: D1, D3, D4 meet the three-record minimum) | Eyad (3.8) | Write it, then run `python scripts/check_decision_records.py --compile --docx` | In progress: D2 is written in PR #5 and passes the checker; section 4 is recompiled once it merges |
+| F1-8 | 2026-12-12 | No S3 integration in the app: `sops.upload`, `sops.open`, `sops.index` not registered (row 1.12) | Blocker (R5, T4, FR-6/7) | Bundle 3 (3.6/3.7), 5.8 | See K1 | In progress: `sops.index`, `sops.upload` and `sops.open` are in PR #5, following contracts §5 and §7 and calling `publish_sop_version()`; closes when it merges and row 1.12 is re-run |
 | F1-9 | 2026-12-14 | Branch `bonus/mcp-server` (Rietal, not merged) changes Bundle 1 artefacts. It adds an `api_tokens` table to `db/schema.sql`, two Compose services (`mcp`, `agent`, profile `bonus`, `frontend` network only), four JSON endpoints (`/api/me`, `/api/equipment`, `/api/bookings/mine`, `/api/bookings/<id>/cancel`), bearer-token sign-in on `/api/` with no CSRF check for token requests, and six optional `.env` keys. Deploying it over HTTPS also needs a reverse proxy and port 443 in `biolab-web-sg` (`docs/bonus/mcp-design.md` on that branch). None of these is in the ER diagram, the architecture diagram or contracts §1, §3–§6 | Minor (bonus only; core app unchanged when the profile is off) | 1.1 / 1.2 / 1.3 after merge; 2.3 for port 443 | If it is merged: add `api_tokens` to the ER diagram and `docs/database/schema.md`, the two services to the diagram, and the endpoints, keys and port 443 to the contracts. Checked 2026-12-14: on that branch the full test suite passes (87 tests) and every existing booking test still passes | Open: waits for the merge |
 | F1-10 | 2026-12-15 | Bundle 1's report parts were too long for the brief (report about 5–10 pages, each decision record one page or less): §1–2 measured 4.4 pages and D4 1.4 pages on A4. Two tool faults hid it: `md_to_docx.py` gave every table equal-width columns in LibreOffice and Google Docs, and `check_decision_records.py` allowed 650 words per page | Major (C5) | 1.8 / 1.9 | Cut the text, move the ER diagram to Appendix A, set the table grid widths, and replace the word limit with a page estimate calibrated against PDF renders | Fixed 2026-12-15, Bundle 1: §1 0.9, §2 2.6, D4 0.85 pages |
+| F1-11 | 2026-12-16 | The S3 bucket was created as `biolab-sop-documents-23102371`, not the contract's `biolab-sops-<team-suffix>`. Nothing breaks: the app and `integration_check.sh` read the name from `S3_BUCKET` | Minor | 1.3 | Contracts §1 and §4 now give the real name | Fixed 2026-12-16, Bundle 1 |

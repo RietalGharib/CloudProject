@@ -4,7 +4,7 @@
 
 BioLab Portal runs on one Linux EC2 instance in the public subnet of a custom VPC in `us-east-1` (Figure 1). Docker Compose runs two containers on it: `app` (our Flask application under Gunicorn, built from our Dockerfile) and `db` (PostgreSQL 16). Database files live on a separate EBS volume and SOP PDFs in a private, versioned S3 bucket. The instance uses the Learner Lab's pre-provisioned role, so no access keys are stored anywhere.
 
-**Deployment status (15 December 2026):** the VPC, subnets, route tables, internet gateway, security group and EC2 instance are deployed and verified; their IDs are in the integration review's resource inventory. The EBS data volume and the S3 bucket are not created yet, so for those two this section describes the design.
+**Deployment status (16 December 2026):** the VPC, subnets, route tables, internet gateway, security group and EC2 instance are deployed and verified; the encrypted EBS data volume is attached and mounted at `/mnt/biolab-data` with a first snapshot taken; and the private, versioned S3 bucket is created. Their IDs are in the integration review's resource inventory. The application is not yet running on the instance, so PostgreSQL does not yet keep its data on the EBS volume.
 
 ![AWS architecture of BioLab Portal with numbered data flows](../docs/architecture/architecture.png)
 
