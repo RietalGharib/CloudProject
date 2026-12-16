@@ -1,0 +1,34 @@
+BioLab Portal integration check  2026-12-16T18:08:37Z  host=ip-10-0-1-59.ec2.internal
+
+== Secrets and configuration
+  PASS  no .env, .pem, .key or credentials files tracked by Git
+  PASS  no AWS access keys or private keys in tracked files
+  PASS  .env defines every required key
+  PASS  development login is disabled (ENABLE_DEV_LOGIN=0)
+
+== Containers
+  PASS  service 'app' is running and healthy
+  PASS  service 'db' is running and healthy
+  PASS  db service publishes no ports in compose.yaml
+  PASS  db data is bind-mounted from /mnt/biolab-data/pgdata
+  PASS  schema loaded (overlap and SOP-gate constraints present)
+
+== Network
+  PASS  app answers http://127.0.0.1/health with 200
+  PASS  nothing listens on host port 5432 (database reachable only inside Compose)
+
+== EBS data volume
+  PASS  /mnt/biolab-data is a separate volume (/dev/nvme1n1)
+  PASS  /etc/fstab mounts /mnt/biolab-data by UUID with nofail
+
+== AWS identity, metadata and S3
+  PASS  instance profile is LabInstanceProfile
+  PASS  metadata hop limit is 2 (containers can reach IMDSv2)
+  PASS  no security-group rule opens port 5432
+  PASS  SSH is limited to: 154.180.x.x/32
+  PASS  port 80 is open to the internet (0.0.0.0/0)
+  PASS  app container gets LabRole credentials (arn:aws:sts::7835****5256:assumed-role/LabRole/i-08b83b1807e7954af)
+  PASS  S3 Block Public Access is fully on for biolab-sop-documents-23102371
+  PASS  S3 versioning is Enabled
+
+Summary: 21 passed, 0 failed, 0 skipped
