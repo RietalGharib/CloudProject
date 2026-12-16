@@ -1,0 +1,38 @@
+# Review 1 row 1.12: endpoint names registered in the app vs docs/integration/contracts.md §5
+$ docker compose exec app flask --app wsgi routes
+Endpoint               Methods    Rule                                        
+---------------------  ---------  --------------------------------------------
+auth.dev_login         POST       /login/dev                                  
+auth.login             GET, POST  /login                                      
+auth.logout            POST       /logout                                     
+bookings.cancel        POST       /bookings/<int:booking_id>/cancel           
+bookings.create        POST       /bookings                                   
+bookings.mine          GET        /bookings                                   
+bookings.new           GET        /bookings/new                               
+bookings_api.create    POST       /api/bookings                               
+bookings_api.schedule  GET        /api/equipment/<int:equipment_id>/schedule  
+health                 GET        /health                                     
+index                  GET        /                                           
+sop_gate.acknowledge   POST       /acknowledgements                           
+static                 GET        /static/<path:filename>                     
+technician.cancel      POST       /technician/bookings/<int:booking_id>/cancel
+technician.schedule    GET        /technician/schedule                        
+
+## Contract endpoints
+registered  auth.login
+registered  auth.logout
+registered  auth.dev_login
+registered  health
+registered  bookings.new
+registered  bookings.create
+registered  bookings.mine
+registered  bookings.cancel
+registered  sop_gate.acknowledge
+registered  technician.schedule
+registered  technician.cancel
+registered  bookings_api.schedule
+registered  bookings_api.create
+NOT YET     sops.index
+NOT YET     sops.open
+NOT YET     sops.upload
+NOT YET     equipment.index

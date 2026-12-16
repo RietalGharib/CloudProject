@@ -19,7 +19,7 @@ Create every resource with the `Name` below **and** the tag `Project=biolab-port
 | EC2 instance | `biolab-ec2` | Amazon Linux 2023, `t3.small`, in `biolab-public-a`, SG `biolab-web-sg`, instance profile `LabInstanceProfile`, IMDSv2 required, **metadata hop limit 2** | 2.4 / 3.1 |
 | EBS data volume | `biolab-data` | gp3, 10 GiB, **us-east-1a** | 3.3 |
 | EBS snapshots | `biolab-data-YYYYMMDD` | from `biolab-data` | 3.4 |
-| S3 bucket | `biolab-sops-<team-suffix>` | Block Public Access all on, versioning on | 3.5 |
+| S3 bucket | `biolab-sop-documents-23102371` (created 2026-12-16; planned as `biolab-sops-<team-suffix>`) | Block Public Access all on, versioning on | 3.5 |
 
 Why hop limit 2: the app runs inside a Docker container, which is one network hop further from the instance metadata service than the host. With a hop limit of 1, IMDSv2 token requests from the container are dropped and boto3 fails with "Unable to locate credentials". Check it with `scripts/integration_check.sh`. Fix it with:
 
@@ -62,7 +62,7 @@ aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens requir
 | `SECRET_KEY` | `generate with: python -c "import secrets; print(secrets.token_hex(32))"` | app (session signing) |
 | `APP_TIMEZONE` | `Africa/Cairo` | app |
 | `AWS_REGION` | `us-east-1` | app |
-| `S3_BUCKET` | `biolab-sops-<team-suffix>` | app, scripts |
+| `S3_BUCKET` | `biolab-sop-documents-23102371` | app, scripts |
 | `PRESIGNED_URL_TTL_SECONDS` | `300` | app |
 | `DB_POOL_MAX` | `10` | app |
 | `ENABLE_DEV_LOGIN` | `0` (**must be 0 or absent on EC2**) | app |
