@@ -5,6 +5,7 @@
   <h1>{{ error.code }} · {{ error.name }}</h1>
   <p class="lede">
     {%- if error.code == 403 -%}Your account doesn't have access to this page.
+    {%- elif error.code == 413 -%}That upload is too large. SOP PDFs can be at most 10 MB.
     {%- else -%}{{ error.description }}{%- endif -%}
   </p>
   <p><a class="button ghost" href="{{ url_for('index') }}">Back to the portal</a></p>
