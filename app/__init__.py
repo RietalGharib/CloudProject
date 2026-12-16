@@ -19,8 +19,9 @@ def create_app(test_config=None):
     from app.bookings.routes import bp as bookings_bp
     from app.sop_gate.routes import bp as sop_gate_bp
     from app.technician.routes import bp as technician_bp
+    from app.sops.routes import bp as sops_bp
 
-    for blueprint in (auth.bp, bookings_bp, bookings_api_bp, sop_gate_bp, technician_bp):
+    for blueprint in (auth.bp, bookings_bp, bookings_api_bp, sop_gate_bp, technician_bp, sops_bp):
         app.register_blueprint(blueprint)
     # Other bundles register their blueprints here, using the endpoint names
     # agreed in docs/integration/contracts.md (health, sops, equipment).
