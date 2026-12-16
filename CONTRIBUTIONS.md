@@ -39,7 +39,15 @@ Each member adds a row when they finish a task (brief §3: member, task, date, c
 | Menna Allah Abd El Nasser (23101603) | 2.7 Local authentication verification: successful Docker deployment and health checks, student and technician login, role-based access restrictions, logout, protected page redirects and login throttling. All 6 manual scenarios and 20 automated authentication tests passed in an isolated test environment (automated execution time: 4.27 seconds). Results and security limitations documented. No authentication source-code changes required | 2026-12-14 | `docs/deployment/local-verification.md`, `tests/test_auth.py`, `local-auth-automated-tests.png` (local evidence) |
 | Ammar Mahmoud (23102389) | CI/CD pipeline, SonarCloud & automated tests: GitHub Actions workflow (`ruff` lint, LF check, PostgreSQL 16 schema+seed check, `pytest` with >=85% coverage gate, decision-record validation, secret/Compose hygiene, Docker build smoke check, SonarCloud analysis) and 14 additional API, CLI, config, routing, and hygiene tests | 2026-12-16 | `.github/workflows/ci.yml`, `sonar-project.properties`, `tests/test_api_and_hygiene.py` |
 | Ammar Mahmoud (23102389) | 6.1, 6.2, 6.3, 6.4 (draft), 6.8 Testing documentation & evidence structure: T1–T8 verification test sheet template, `evidence/<test-id>/` directory layout and capture rules, 12–15 min team demo script draft (rehearsals pending EC2), AI-assistance declaration, and README testing & CI documentation update | 2026-12-16 | `docs/testing/test-sheet.md`, `docs/testing/demo-script.md`, `docs/testing/ai-assistance-declaration.md`, `evidence/README.md`, `README.md` |
-| Ammar Mahmoud (23102389) | Bonus CI/CD & verification checks: extended GitHub Actions CI (`bonus/*` trigger, `ruff` on `mcp_server/` and `agent_service/`, `--profile bonus` Compose validation, non-root Docker builds for `app`/`mcp`/`agent`, migration idempotency), SonarCloud bonus coverage, contract tests, and bonus demo verification checklist | 2026-12-16 | `.github/workflows/ci.yml`, `sonar-project.properties`, `tests/test_bonus_contracts.py`, `docs/testing/bonus-verification.md` |
+| Eyad Ahmed (23102371) | 3.1 IAM instance role verification, LabInstanceProfile and IMDSv2 configuration | 2026-12-16 | `docs/storage/iam-permission-matrix.md` |
+| Eyad Ahmed (23102371) | 3.2 IAM allowed and denied operations verified using EC2 role credentials | 2026-12-16 | `docs/storage/iam-permission-matrix.md` |
+| Eyad Ahmed (23102371) | 3.3 Encrypted 10 GiB gp3 EBS volume, ext4 filesystem, UUID-based persistent mount and PostgreSQL data directory | 2026-12-16 | `docs/storage/aws-storage-configuration.md` |
+| Eyad Ahmed (23102371) | 3.4 EBS snapshot creation, restoration, SHA-256 integrity verification and temporary recovery volume cleanup | 2026-12-16 | `docs/storage/aws-storage-configuration.md` |
+| Eyad Ahmed (23102371) | 3.5 Private S3 bucket, versioning, encryption, public access blocking and previous object version retrieval | 2026-12-16 | `docs/storage/aws-storage-configuration.md` |
+| Eyad Ahmed (23102371) | 3.6 Presigned URL access and expiration verification | 2026-12-16 | `app/sop_gate/storage.py`, `docs/storage/aws-storage-configuration.md` |
+| Eyad Ahmed (23102371) | 3.7 SOP upload and version-specific download backend, technician authorization, PDF validation and initial SOP interface. All 16 storage unit tests and local authorization checks passed. Final AWS application integration pending | 2026-12-16 | `app/sop_gate/storage.py`, `app/sops/`, `app/templates/sops/`, `tests/test_s3_storage.py`, `app/__init__.py` |
+| Eyad Ahmed (23102371) | 3.8 Decision record D2: EBS vs S3, alternatives, measured evidence, official sources and decision checker validation | 2026-12-16 | `docs/decisions/D2-ebs-vs-s3.md` |
+| Eyad Ahmed (23102371) | 3.9 Preliminary T4, T5 and T6 storage and IAM verification, local SOP tests and configuration documentation. Final deployed application tests pending | 2026-12-16 | `docs/storage/`, `docs/testing/test-sheet.md` |
 
 ## Bundle 2 Remaining Validation
 
@@ -53,6 +61,21 @@ The following activities remain pending and are not recorded as completed contri
 Application deployment depends on verification of the required Bundle 3 storage configuration.
 
 The team GitHub repository was successfully cloned to Menna's local development computer on 2026-12-14.
+## Bundle 3 Remaining Validation
+
+- Verify that the deployed application container obtains temporary AWS credentials through LabRole.
+- Upload two actual SOP PDF versions through the deployed technician interface.
+- Verify PostgreSQL stores the corresponding S3 VersionIds.
+- Verify direct unauthenticated S3 object access is denied.
+- Verify version-specific PDF downloads through application-generated presigned URLs.
+- Verify acknowledgement enforcement after publishing a new SOP revision.
+- Verify PostgreSQL persistence across container recreation and EC2 stop/start with Bundles 2 and 4.
+- Commit final T4, T5 and T6 evidence.
+- Coordinate completion of the SOP interface with Bundle 5.
+
+The EBS and S3 infrastructure has been configured.
+Snapshot restoration was verified using a synthetic file.
+Actual PostgreSQL recovery has not yet been tested.
 
 ## Evidence and Commit References
 
@@ -83,3 +106,4 @@ The rows above are the required project. The rows below are the optional bonus (
 | Rietal Kamal (23101565) | **Bonus: in-app AI agent (part 2).** Agent service (Gemini free tier) that discovers its tools from the MCP server and runs them in a loop (limits on rounds, calls and time; retries and backup models when the free tier is busy); Assistant page in the portal that gives the agent a one-request token for the signed-in user and deletes it afterwards; API times now sent in lab time (an AI read UTC times as local). 11 new tests (87 total). Real end-to-end runs: 3-call booking, SOP refusal, cross-user cancel refused, 6-call booking move from the web page | 2026-12-14 | `agent_service/`, `app/assistant.py`, `app/templates/assistant.html`, `app/static/js/assistant.js`, `tests/test_assistant.py`, `docs/bonus/mcp-design.md` |
 | Rietal Kamal (23101565) | **Bonus: Codex portability test.** Connected the Codex desktop app (free ChatGPT plan) to the MCP server with a bearer token from an environment variable; Codex listed the tools and ran read, booking and cancel calls as the token's user. Fixed MCP/agent logging so every tool call is logged with a timestamp. Codex steps documented | 2026-12-15 | `docs/bonus/mcp-design.md`, `mcp_server/server.py`, `agent_service/server.py` |
 | Rietal Kamal (23101565) | **Bonus: HTTPS proxy, README section and architecture diagram.** Caddy reverse proxy on port 443 with an automatic Let's Encrypt certificate (only `/mcp` forwarded; one setting, `MCP_DOMAIN`), tested locally over HTTPS with a self-signed certificate; README bonus section (tools, tokens, EC2 deployment, Claude steps, Codex snippet, troubleshooting); architecture diagram with required and bonus parts colour-coded | 2026-12-16 | `mcp_server/Caddyfile`, `compose.yaml`, `README.md`, `docs/bonus/architecture.svg` |
+| Ammar Mahmoud (23102389) | Bonus CI/CD & verification checks: extended GitHub Actions CI (`bonus/*` trigger, `ruff` on `mcp_server/` and `agent_service/`, `--profile bonus` Compose validation, non-root Docker builds for `app`/`mcp`/`agent`, migration idempotency), SonarCloud bonus coverage, contract tests, and bonus demo verification checklist | 2026-12-16 | `.github/workflows/ci.yml`, `sonar-project.properties`, `tests/test_bonus_contracts.py`, `docs/testing/bonus-verification.md` |
