@@ -1,128 +1,67 @@
 {% extends "base.html" %}
 
-{% block title %}Safety Documents{% endblock %}
+{% block title %}Safety documents{% endblock %}
 
 {% block content %}
-
-<h1>Laboratory Safety Documents</h1>
-
-<p>
-    Browse equipment safety procedures and document versions.
-</p>
+<div class="page-head">
+  <h1>Laboratory safety documents</h1>
+  <p class="lede">Browse equipment safety procedures (SOPs) and every published version.</p>
+</div>
 
 {% if g.user.role == "technician" %}
-
-<section class="card">
-
-    <h2>Publish a New SOP</h2>
-
-    <form method="post"
-          action="{{ url_for('sops.upload') }}"
-          enctype="multipart/form-data">
-
-        {{ csrf_field() }}
-
-        <p>
-            <label for="equipment_id">Equipment</label>
-            <select id="equipment_id" name="equipment_id" required>
-                <option value="">Select equipment</option>
-
-                {% for device in devices %}
-                <option value="{{ device.id }}">
-                    {{ device.name }}
-                </option>
-                {% endfor %}
-
-            </select>
-        </p>
-
-        <p>
-            <label for="title">Document Title</label>
-            <input type="text"
-                   id="title"
-                   name="title"
-                   maxlength="150"
-                   required>
-        </p>
-
-        <p>
-            <label for="file">SOP PDF File</label>
-            <input type="file"
-                   id="file"
-                   name="file"
-                   accept=".pdf,application/pdf"
-                   required>
-        </p>
-
-        <p>Maximum file size: 10 MB.</p>
-
-        <button type="submit">Publish SOP</button>
-
-    </form>
-
+<section class="panel">
+  <h2 class="section-title">Publish a new SOP</h2>
+  <form class="login-form" method="post" action="{{ url_for('sops.upload') }}" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    <label for="equipment_id">Equipment
+      <select id="equipment_id" name="equipment_id" required>
+        <option value="">Select equipment</option>
+        {% for device in devices %}
+        <option value="{{ device.id }}">{{ device.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label for="title">Document title
+      <input type="text" id="title" name="title" maxlength="150" required>
+    </label>
+    <label for="file">SOP PDF file
+      <input type="file" id="file" name="file" accept=".pdf,application/pdf" required>
+    </label>
+    <p class="muted small">PDF only, maximum 10 MB. Publishing makes this the current version; students must re-acknowledge it before booking.</p>
+    <button class="button primary" type="submit">Publish SOP</button>
+  </form>
 </section>
-
 {% endif %}
 
-<section class="card">
-
-    <h2>Document Version History</h2>
-
-    {% if versions %}
-
-    <table>
-        <thead>
-            <tr>
-                <th>Equipment</th>
-                <th>Document</th>
-                <th>Version</th>
-                <th>Status</th>
-                <th>Uploaded</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-
-        <tbody>
-
-            {% for version in versions %}
-
-            <tr>
-                <td>{{ version.equipment_name }}</td>
-
-                <td>{{ version.title }}</td>
-
-                <td>Version {{ version.version_number }}</td>
-
-                <td>
-                    {% if version.is_active %}
-                        Current
-                    {% else %}
-                        Archived
-                    {% endif %}
-                </td>
-
-                <td>{{ version.uploaded_at | when }}</td>
-
-                <td>
-                    <a href="{{ url_for('sops.open', version_id=version.id) }}"
-                       target="_blank"
-                       rel="noopener noreferrer">
-                        Open PDF
-                    </a>
-                </td>
-            </tr>
-
-            {% endfor %}
-
-        </tbody>
+<section class="panel">
+  <h2 class="section-title">Document version history</h2>
+  {% if versions %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr><th>Equipment</th><th>Document</th><th>Version</th><th>Status</th><th>Uploaded</th><th><span class="visually-hidden">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for version in versions %}
+        <tr>
+          <td>{{ version.equipment_name }}</td>
+          <td>{{ version.title }}</td>
+          <td>v{{ version.version_number }}</td>
+          <td>
+            {% if version.is_active %}<span class="badge badge-ok">Current</span>
+            {% else %}<span class="badge badge-muted">Archived</span>{% endif %}
+          </td>
+          <td class="nowrap">{{ version.uploaded_at | when }}</td>
+          <td class="actions">
+            <a class="button ghost" href="{{ url_for('sops.open', version_id=version.id) }}" target="_blank" rel="noopener noreferrer">Open PDF</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
     </table>
-
-    {% else %}
-
-    <p>No safety documents have been published yet.</p>
-
-    {% endif %}
-
+  </div>
+  {% else %}
+  <p class="muted">No safety documents have been published yet.</p>
+  {% endif %}
 </section>
-
 {% endblock %}

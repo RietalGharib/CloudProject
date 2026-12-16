@@ -31,6 +31,10 @@ def from_environment():
         "AWS_REGION": os.environ.get("AWS_REGION", "us-east-1"),
         "S3_BUCKET": os.environ.get("S3_BUCKET", ""),
         "PRESIGNED_URL_TTL_SECONDS": int(os.environ.get("PRESIGNED_URL_TTL_SECONDS", "300")),
+        # Reject oversized requests before Flask reads them. SOP PDFs may be up to
+        # 10 MB (checked again in app/sop_gate/storage.py); 1 MB is left for the
+        # rest of the form. Anything larger gets the 413 error page.
+        "MAX_CONTENT_LENGTH": 11 * 1024 * 1024,
         "ENABLE_DEV_LOGIN": _flag("ENABLE_DEV_LOGIN"),
         # Bonus: the in-app AI assistant. Empty = the Assistant page is hidden.
         "AGENT_URL": os.environ.get("AGENT_URL", "").rstrip("/"),

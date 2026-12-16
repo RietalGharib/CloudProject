@@ -75,5 +75,5 @@ def _register_error_pages(app):
     def render_error(error):
         return render_template("error.html", error=error), error.code
 
-    for code in (400, 403, 404, 405):
+    for code in (400, 403, 404, 405, 413):
         app.register_error_handler(code, render_error)

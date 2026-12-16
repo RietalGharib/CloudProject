@@ -23,6 +23,7 @@ def index():
         devices = conn.execute("""
             SELECT id, name
             FROM equipment
+            WHERE is_active
             ORDER BY name
         """).fetchall()
 
@@ -68,12 +69,12 @@ def upload():
         with db.transaction() as conn:
 
             device = conn.execute(
-                "SELECT id FROM equipment WHERE id = %s FOR UPDATE",
+                "SELECT id FROM equipment WHERE id = %s AND is_active FOR UPDATE",
                 (equipment_id,)
             ).fetchone()
 
             if device is None:
-                raise ValueError("Equipment does not exist.")
+                raise ValueError("Equipment does not exist or has been retired.")
 
             metadata = storage.upload_sop(
                 equipment_id, content
