@@ -3,7 +3,7 @@ BioLab Portal integration check  2026-12-16T16:36:15Z  host=ip-10-0-1-59.ec2.int
 == Secrets and configuration
   PASS  no .env, .pem, .key or credentials files tracked by Git
   FAIL  possible credentials in tracked files
-        -> .github/workflows/ci.yml:128:          key_hits=$(git grep -nE 'AKIA[0-9A-Z]{16}|aws_secret_access_key|BEGIN (RSA|OPENSS
+        -> .github/workflows/ci.yml:128:          key_hits=$(git grep -nE '[credential search pattern omitted]' ...
   PASS  .env defines every required key
   PASS  development login is disabled (ENABLE_DEV_LOGIN=0)
 
