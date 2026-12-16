@@ -1,0 +1,3 @@
+NAME                  IMAGE                      COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+biolab-portal-app-1   biolab-portal-app:latest   "gunicorn --bind 0.0…"   app       About a minute ago   Up About a minute (healthy)   0.0.0.0:80->8000/tcp, [::]:80->8000/tcp
+biolab-portal-db-1    postgres:16-alpine         "docker-entrypoint.s…"   db        About a minute ago   Up About a minute (healthy)

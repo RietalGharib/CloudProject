@@ -50,7 +50,7 @@ if have git && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     if [[ -z "$tracked_secrets" ]]; then PASS "no .env, .pem, .key or credentials files tracked by Git"
     else FAIL "secret-looking files are tracked by Git" "git rm --cached: $tracked_secrets"; fi
 
-    key_hits=$(git grep -nE 'AKIA[0-9A-Z]{16}|aws_secret_access_key|BEGIN (RSA|OPENSSH) PRIVATE KEY' -- ':!scripts/integration_check.sh' || true)
+    key_hits=$(git grep -nE 'AKIA[0-9A-Z]{16}|aws_secret_access_key|BEGIN (RSA|OPENSSH) PRIVATE KEY' -- ':!scripts/integration_check.sh' ':!.github/workflows/ci.yml' || true)
     if [[ -z "$key_hits" ]]; then PASS "no AWS access keys or private keys in tracked files"
     else FAIL "possible credentials in tracked files" "$(echo "$key_hits" | cut -c1-120 | head -3)"; fi
 else

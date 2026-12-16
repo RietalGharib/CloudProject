@@ -1,0 +1,2 @@
+app: Up 18 seconds (healthy)
+db: Up 2 minutes (healthy)
