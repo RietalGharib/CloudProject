@@ -1,0 +1,10 @@
+HTTP/1.1 503 SERVICE UNAVAILABLE
+Server: gunicorn
+Date: Wed, 16 Dec 2026 16:37:41 GMT
+Connection: close
+Content-Type: application/json
+Content-Length: 41
+Cache-Control: no-store
+Vary: Cookie
+
+{"database":"error","status":"degraded"}

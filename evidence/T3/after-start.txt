@@ -1,0 +1,8 @@
+Wed Dec 16 16:57:35 UTC 2026
+2026-12-16 16:56:33
+/mnt/biolab-data /dev/nvme1n1 ext4   rw,relatime,seclabel
+100.27.185.42
+app: Up 54 seconds (healthy)
+db: Up 54 seconds (healthy)
+1|written before recreate|2026-12-16 16:38:21.129591+00
+{"database":"ok","status":"ok"}

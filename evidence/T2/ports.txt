@@ -1,0 +1,2 @@
+app: Up About a minute (healthy) | 0.0.0.0:80->8000/tcp, [::]:80->8000/tcp
+db: Up About a minute (healthy) |

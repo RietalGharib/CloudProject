@@ -1,0 +1,25 @@
+== Pre-flight checks
+  .env complete, development login off
+  /mnt/biolab-data is a separate volume (/dev/nvme1n1)
+== docker compose up -d --build
+ db Pulled
+ biolab-portal-app:latest  Built
+ Network biolab-portal_frontend  Creating
+ Network biolab-portal_frontend  Created
+ Network biolab-portal_backend  Creating
+ Network biolab-portal_backend  Created
+ Container biolab-portal-db-1  Creating
+ Container biolab-portal-db-1  Created
+ Container biolab-portal-app-1  Creating
+ Container biolab-portal-app-1  Created
+ Container biolab-portal-db-1  Starting
+ Container biolab-portal-db-1  Started
+ Container biolab-portal-db-1  Healthy
+ Container biolab-portal-app-1  Starting
+ Container biolab-portal-app-1  Started
+  db=healthy    app=starting
+  db=healthy    app=starting
+  db=healthy    app=starting
+  db=healthy    app=healthy
+  /health -> {"database":"ok","status":"ok"}
+Deployed: app healthy at http://54.91.154.105/
