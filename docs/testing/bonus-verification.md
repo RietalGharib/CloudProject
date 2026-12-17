@@ -22,3 +22,17 @@ Before recording: hide all bearer tokens, `GEMINI_API_KEY`, and AWS Account ID.
 2. **Claude custom connector:** In Claude, connect to `https://<MCP_DOMAIN>/mcp` with `Authorization: Bearer <token>` and run a multi-step query/booking showing tool calls.
 3. **Codex MCP client:** Run `/mcp` in Codex to show the 7 tools listed from `https://<MCP_DOMAIN>/mcp`, then invoke a read + write tool and show the MCP container log (`tool=... caller=... status=...`).
 4. **Unauthorized request rejected (401):** Run `curl -i -X POST https://<MCP_DOMAIN>/mcp` (missing token) and with a wrong token, showing HTTP `401 Unauthorized` before any tool executes.
+
+### Results: recorded on EC2, 17 Dec 2026
+
+All four clips were recorded against `https://biolab-mcp.duckdns.org/mcp` (EC2, Let's Encrypt certificate) as the
+demo student Youssef Adel. Details: `evidence/bonus-ec2-2026-12-17.md`. The video files are kept outside the
+repository; in clip 3 the AWS Session ID line (an account e-mail) is blurred.
+
+| Clip | What it shows | Result |
+|---|---|---|
+| 1. Assistant | Gemini agent finds the next open day (`list_equipment → find_free_slots → get_day_schedule`), then books the PCR thermocycler (`… → book_equipment`, booking #8); My bookings shows it | Pass |
+| 2. Claude connector | Connector details (URL, read vs write tools); `whoami`, `list_equipment`, `find_free_slots`, `book_equipment` (booking #9) | Pass |
+| 3. Codex | Codex MCP settings list `biolab` with 7 tools; centrifuge booking refused by the SOP gate; PCR booking made; server log `tool=book_equipment caller=student.youssef@biolab.test status=201` | Pass |
+| 4. 401 | `curl -i -X POST` without a token and with a fake token: both `HTTP/1.1 401 Unauthorized`, `invalid_token` | Pass |
+

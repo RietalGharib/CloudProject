@@ -134,5 +134,5 @@ Deployed on 17 Dec 2026 (evidence: `evidence/bonus-ec2-2026-12-17.md`):
 3. Claude custom connector and the Codex desktop app connected to `https://biolab-mcp.duckdns.org/mcp`, each with its
    own token for the demo student; both answered `whoami` as that student.
 
-Still to do: the demo video (the agent's multi-step task, Claude, Codex, one request rejected with 401; tool calls
-visible, tokens hidden).
+Demo clips recorded the same day (agent's multi-step task, Claude, Codex, 401 rejection); results in
+`docs/testing/bonus-verification.md`.
