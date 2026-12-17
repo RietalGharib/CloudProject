@@ -5,9 +5,22 @@
 **Course:** CSE363  
 **Task:** 2.1 - EC2 Configuration  
 **Related Task:** 2.4 - EC2 Launch and Bootstrap  
-**Status:** Infrastructure Verified - Application Deployment Pending  
+**Status:** Infrastructure Verified - Application Deployed (2026-12-16)  
 **Initial Verification Date:** 2026-12-11  
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-17
+
+> **Update 2026-12-17 (Rietal Kamal, Bundle 4, with Menna's agreement):** the application was deployed on this
+> instance on 2026-12-16 and many "pending deployment" statements below are now out of date:
+> - `app` and `db` run under Docker Compose and are healthy; only the app publishes a host port (80), `db` publishes
+>   none (`evidence/T2/`).
+> - PostgreSQL data is on the EBS volume at `/mnt/biolab-data/pgdata`, mounted by UUID with `nofail`; it survived
+>   container recreation and an EC2 stop/start (`evidence/T3/`).
+> - `/health` and `/login` return 200 from outside AWS; the public IP changes every session
+>   (`evidence/ec2-run-2026-12-16.md`).
+> - The integration check passed 21/21 on the instance (`evidence/integration/check-20261216-1808.txt`).
+> - On 2026-12-17 the bonus services and an HTTPS (TCP 443) rule were added (`evidence/bonus-ec2-2026-12-17.md`).
+>
+> Still open for Task 2.5 / T1 / T6: the formal network tests in `network-tests.md`, run by their owner.
 
 ## 1. Selected Configuration
 

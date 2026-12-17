@@ -26,6 +26,8 @@ On the deployed EC2 instance (`i-08b83b1807e7954af`), `bash scripts/integration_
 | **T7** | AWS CLI automation | Pending (Bundle 5) | *[Pending Bundle 5 reusable CLI script execution and `evidence/T7/`]* | `evidence/T7/` |
 | **T8** | Failure drill & recovery | **EC2 Pass** | T8a crash auto-restarted (`RestartCount` 0 → 1); T8b DB outage returned `/health` 503 with clear log diagnosis and recovered to 200 on `start db`. | `evidence/T8/` |
 
+**Bonus (optional), verified live on EC2 on 17 December 2026:** the MCP server, the Gemini agent and the Caddy HTTPS proxy run on the same instance behind `https://biolab-mcp.duckdns.org` (Let's Encrypt certificate; HTTPS TCP 443 added to `biolab-web-sg`; the DuckDNS name follows the changing public IP because the Learner Lab does not allow Elastic IPs). Four demo clips pass: the in-app assistant books a device through `list_equipment → find_free_slots → book_equipment`; the Claude custom connector and Codex each act as the demo student with their own bearer token (Codex is refused by the SOP gate for an unacknowledged device, then books another); requests without a token or with a fake token get `401 Unauthorized`. Evidence: `evidence/bonus-ec2-2026-12-17.md`, `docs/testing/bonus-verification.md`.
+
 ## 5.3 Failure drills and recovery evidence (R4, R8)
 
 We executed four operational resilience and recovery drills on `biolab-ec2` (`evidence/ec2-run-2026-12-16.md`):

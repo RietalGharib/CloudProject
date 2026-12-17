@@ -1,6 +1,6 @@
 # Bonus: MCP server design
 
-Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: code and docs complete, tested locally (agent, Codex, HTTPS proxy); EC2 deployment, Claude connector and video pending
+Owner: Bundle 4 (Rietal), bonus taken on by the team · Status: complete. Deployed on EC2 on 17 Dec 2026 with HTTPS, Claude connector and Codex connected, 4 demo clips recorded (see "EC2 deployment" below)
 
 The bonus guide asks for an MCP server with at least three tools on real data, reachable over HTTPS with token
 authentication, used by an AI agent inside the app and by Claude and Codex. This page covers the server.

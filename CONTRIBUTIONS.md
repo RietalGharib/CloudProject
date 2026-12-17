@@ -63,12 +63,12 @@ Each member adds a row when they finish a task (brief §3: member, task, date, c
 
 The following activities remain pending and are not recorded as completed contributions:
 
-- Task 2.4: Final EC2 application deployment and runtime integration validation.
-- Task 2.5: Public HTTP connectivity, application response and final PostgreSQL isolation tests.
+- Task 2.4: ~~Final EC2 application deployment and runtime integration validation.~~ Done on 2026-12-16 by Rietal Kamal with Menna's agreement (deployment, T2/T3/T8 and the 21/21 integration check; `evidence/ec2-run-2026-12-16.md`).
+- Task 2.5: Final PostgreSQL isolation test against the running database. (Public HTTP connectivity and application response were shown on 2026-12-16: `/health` and `/login` returned 200 from outside AWS.)
 - Task 2.7: Final student and technician authentication and role-based access verification on EC2. Local verification completed successfully (6/6 manual scenarios and 20/20 automated tests passed on 2026-12-14).
 - Task 2.9: Final T1 and T6 test evidence.
 
-Application deployment depends on verification of the required Bundle 3 storage configuration.
+The application has been deployed on EC2 with its data on the Bundle 3 EBS volume (2026-12-16).
 
 The team GitHub repository was successfully cloned to Menna's local development computer on 2026-12-14.
 ## Bundle 3 Remaining Validation

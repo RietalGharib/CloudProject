@@ -4,7 +4,7 @@
 **Project:** BioLab Portal  
 **Course:** CSE363  
 **Task:** 2.3 - Security Groups  
-**Status:** Created, Configured, Associated and Verified - Application Runtime Validation Pending  
+**Status:** Created, Configured, Associated and Verified - Application deployed and reachable over HTTP (2026-12-16); final external PostgreSQL test pending  
 **Last Updated:** 2026-12-17
 
 ## 1. Security Group Details
@@ -82,7 +82,7 @@ HTTP access is permitted from 0.0.0.0/0 to support public web access and comply 
 
 Public network access does not grant authenticated application privileges. Application authentication and role-based authorization must control access to protected functionality.
 
-HTTP connectivity and application access will be verified after deployment.
+HTTP connectivity and application access were verified after deployment on 2026-12-16: `/health` and `/login` returned 200 from outside AWS (`evidence/ec2-run-2026-12-16.md`).
 
 ### HTTPS Access - Port 443 (bonus)
 
@@ -116,7 +116,7 @@ Port 5432 must not be published to the EC2 host.
 
 No inbound security group rule allows external access to PostgreSQL.
 
-The actual Docker port configuration will be verified after deployment.
+The actual Docker port configuration was verified after deployment: only the app publishes a host port (80); `db` publishes none (`evidence/T2/ports.txt`), and the integration check confirmed nothing listens on host port 5432 (`evidence/integration/check-20261216-1808.txt`).
 
 ## 5. Resource Tagging
 
@@ -165,7 +165,7 @@ Outbound rules should be reviewed and restricted further for production use.
 
 | Test | Expected Result | Actual Result | Status |
 |---|---|---|---|
-| HTTP on port 80 from an external network | Allowed | Application deployment pending | Pending |
+| HTTP on port 80 from an external network | Allowed | `/health` and `/login` returned 200 from outside AWS on 2026-12-16 | Pass |
 | SSH on port 22 from an authorized IP | Allowed | TCP connection succeeded | Pass |
 | SSH on port 22 from an unauthorized IP | Blocked | TCP connection failed | Pass |
 | External PostgreSQL connection on port 5432 | Blocked | TCP connection failed before database deployment | Preliminary Pass |
@@ -174,7 +174,7 @@ The SSH and preliminary PostgreSQL connectivity tests were performed on 2026-12-
 
 Authorized SSH connectivity was also verified after the controlled EC2 stop/start procedure.
 
-The HTTP connectivity test and final PostgreSQL isolation test must be performed after application deployment.
+The HTTP connectivity test was performed after application deployment on 2026-12-16 (`evidence/ec2-run-2026-12-16.md`). For PostgreSQL, the integration check confirmed that no host port 5432 is published and no security-group rule opens it; a final external TCP 5432 connection attempt against the running database is still to be recorded (Task 2.5).
 
 The historical connectivity tests were performed before the HTTP source update on 2026-12-14.
 
@@ -201,7 +201,7 @@ The updated inbound configuration screenshot confirms:
 - Correct VPC association.
 - HTTP access on TCP port 80 from 0.0.0.0/0.
 - SSH access on TCP port 22 restricted to a /32 source.
-- Exactly two inbound rules.
+- Exactly two inbound rules (a third rule, HTTPS 443 for the bonus, was added on 2026-12-17; see section 2).
 - No inbound PostgreSQL rule.
 - Successful modification of the inbound rules.
 
@@ -270,4 +270,4 @@ Updated inbound configuration verification date: 2026-12-14.
 
 Task 2.3 security group configuration is complete.
 
-Application deployment and final runtime connectivity validation remain pending.
+The application was deployed on 2026-12-16 and is reachable over HTTP. The final external PostgreSQL connection test (Task 2.5) remains pending.

@@ -3,7 +3,7 @@
 Run by: Rietal Kamal (23101565) · Date: 2026-12-10 · Machine: Windows 11 laptop, Docker Desktop (Engine 29.9.3)
 Stack: `docker compose -f compose.yaml -f compose.local.yaml up -d --build` (named volume, seed data, dev login on 127.0.0.1:8080)
 
-These are the **local** runs of T2, T3 and T8 for the Week 13 checkpoint. The same tests must be repeated on EC2 for the final evidence (`evidence/T2`, `evidence/T3`, `evidence/T8`), where the data directory is the EBS volume instead of a named volume.
+These are the **local** runs of T2, T3 and T8 for the Week 13 checkpoint. They were repeated on EC2 on 2026-12-16 (`evidence/T2`, `evidence/T3`, `evidence/T8`, summary in `evidence/ec2-run-2026-12-16.md`), where the data directory is the EBS volume instead of a named volume.
 
 | Test | Goal | Steps | Expected | Actual | Result |
 |---|---|---|---|---|---|
@@ -22,14 +22,14 @@ These are the **local** runs of T2, T3 and T8 for the Week 13 checkpoint. The sa
 - **`docker kill` does not trigger the restart policy.** Docker treats it as a manual stop, so the container stays `Exited (137)` with `RestartCount 0`. To demonstrate automatic restart, end the process from inside the container (T8a). To demonstrate diagnosis and recovery, stop the container and bring it back yourself (T8b). Both are valid T8 scenarios; they show different things.
 - **Why `/health` says 503 and not 500:** the app itself is fine and can explain the problem; the dependency is unavailable. 503 is "Service Unavailable", which is what load balancers and health checks expect.
 - **The app does not crash when the database is down;** the pool keeps retrying, and the first request after the database returns succeeds. No restart of `app` is needed.
-- **Why the `db` data mount uses the long syntax with `create_host_path: false`:** after an EC2 stop/start, Docker restarts the containers by itself (`restart: unless-stopped`), without running `deploy.sh`'s checks. If the EBS volume failed to mount (`nofail` lets the boot continue), the short `src:dst` syntax would make Docker create an empty `pgdata` on the root disk, and PostgreSQL would start a brand-new empty database. That looks exactly like data loss, with no error. With the guard, the `db` container fails visibly instead. Caveat: on Windows host paths, Docker Desktop's file sharing created the directory anyway. The test above uses a Linux path, which is how EC2 behaves. Confirm it on EC2 during the stop/start demo.
+- **Why the `db` data mount uses the long syntax with `create_host_path: false`:** after an EC2 stop/start, Docker restarts the containers by itself (`restart: unless-stopped`), without running `deploy.sh`'s checks. If the EBS volume failed to mount (`nofail` lets the boot continue), the short `src:dst` syntax would make Docker create an empty `pgdata` on the root disk, and PostgreSQL would start a brand-new empty database. That looks exactly like data loss, with no error. With the guard, the `db` container fails visibly instead. Caveat: on Windows host paths, Docker Desktop's file sharing created the directory anyway. The test above uses a Linux path, which is how EC2 behaves. On EC2 the volume mounted correctly on every boot, including the stop/start test on 2026-12-16, so the guard was never triggered there; the failure case was only tested locally.
 - **The log never leaks the reason to the browser:** `/health` is public on port 80, so it returns only `"database":"error"` and the detail goes to `docker compose logs app`.
 
-## Still to do on EC2 (task 4.6 / finding F0-1)
+## Repeated on EC2 (task 4.6 / finding F0-1): done 2026-12-16
 
-1. T3 again with the data on the EBS bind mount `/mnt/biolab-data/pgdata`.
-2. **EC2 stop/start:** book a slot, stop the instance from the console, start it, note the new public IP, open My bookings. Requires `/etc/fstab` to mount the volume by UUID with `nofail` (task 3.3), otherwise the database starts on an empty directory.
-3. Save the outputs under `evidence/T2`, `evidence/T3`, `evidence/T8`.
+1. T3 with the data on the EBS bind mount `/mnt/biolab-data/pgdata`: a test row and two real bookings survived container recreation (`evidence/T3/recreate.txt`, `booking-before.txt`, `booking-after.txt`).
+2. **EC2 stop/start:** instance stopped and started from the console; new public IP, volume mounted again by UUID (`nofail`), containers healthy, data present (`evidence/T3/before-stop.txt`, `after-start.txt`).
+3. T2 and T8 outputs are in `evidence/T2` and `evidence/T8`; results table in `evidence/ec2-run-2026-12-16.md`.
 
 
 ---

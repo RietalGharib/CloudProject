@@ -218,7 +218,7 @@ Use `127.0.0.1`, not `localhost`: on Windows, `localhost` tries IPv6 first and e
 3. Delete EBS volume `biolab-data` and any volumes restored from snapshots.
 4. Delete EBS snapshots `biolab-data-*`.
 5. Empty the S3 bucket **including all object versions and delete markers**, then delete the bucket.
-6. Release any Elastic IP (idle Elastic IPs are charged).
+6. Release any Elastic IP if one was allocated (idle Elastic IPs are charged; this deployment uses none, see the bonus DuckDNS step).
 7. Delete the security group, subnets, route tables, detach and delete the internet gateway, then delete the VPC.
 
 The full cost estimate and the tested cleanup checklist are owned by task 5.5/5.6.

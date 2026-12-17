@@ -4,8 +4,21 @@
 **Project:** BioLab Portal  
 **Course:** CSE363  
 **Task:** 2.5 - Network Testing  
-**Status:** Partially Executed - Application Validation Pending  
-**Last Updated:** 2026-12-14
+**Status:** Partially Executed - Application Deployed (2026-12-16); Post-Deployment Tests Pending  
+**Last Updated:** 2026-12-17
+
+> **Update 2026-12-17 (Rietal Kamal, Bundle 4, with Menna's agreement):** the application was deployed on this
+> instance on 2026-12-16 and many "pending deployment" statements below are now out of date:
+> - `app` and `db` run under Docker Compose and are healthy; only the app publishes a host port (80), `db` publishes
+>   none (`evidence/T2/`).
+> - PostgreSQL data is on the EBS volume at `/mnt/biolab-data/pgdata`, mounted by UUID with `nofail`; it survived
+>   container recreation and an EC2 stop/start (`evidence/T3/`).
+> - `/health` and `/login` return 200 from outside AWS; the public IP changes every session
+>   (`evidence/ec2-run-2026-12-16.md`).
+> - The integration check passed 21/21 on the instance (`evidence/integration/check-20261216-1808.txt`).
+> - On 2026-12-17 the bonus services and an HTTPS (TCP 443) rule were added (`evidence/bonus-ec2-2026-12-17.md`).
+>
+> The post-deployment tests in this document (NET-01 and the final PostgreSQL test) have **not** been re-run in this format and stay pending for their owner; the facts above only remove the "application not deployed" blocker.
 
 ## 1. Objective
 
