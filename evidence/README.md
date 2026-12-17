@@ -16,6 +16,7 @@ Store all command outputs, logs, and screenshots here, grouped by test ID (`T1`â
 | `evidence/T6/` | Network allowed/blocked tests (`:80`, `:5432`, `:22`) and IAM allowed/denied (`sts`, `iam create-user`) | Bundle 2 (2.9) / Bundle 3 (3.2) |
 | `evidence/T7/` | AWS CLI automation script outputs and error-handling test | Bundle 5 (5.10) |
 | `evidence/T8/` | Failure drill logs (`docker compose logs app`, `/health` 503 â†’ 200, restart count) | Bundle 4 (4.9) |
+| `evidence/bonus/` | Live EC2 bonus 4-container stack, AI Assistant booking, and portal UI screenshots | Bundle 6 (6.8) |
 | `evidence/integration/` | Full `bash scripts/integration_check.sh` run logs (`check-YYYYMMDD-HHMM.txt`) | Bundle 1 (1.3) / All |
 
 ## Rules before committing evidence

@@ -23,7 +23,7 @@ Every push and pull request runs `.github/workflows/ci.yml`:
 | **T7** | AWS CLI automation | **EC2 Pass** | `scripts/aws_ops.sh` (`--help`, `status`, `s3-check`, `snapshot --dry-run`, live `snapshot` → `snap-09db52ea97018acfd`, `cleanup-check`) ran cleanly on EC2 with `LabRole` + 7/7 CI unit tests (`evidence/T7/T7-01..03`). |
 | **T8** | Failure drill & recovery | **EC2 Pass** | T8a crash auto-restarted (`RestartCount` 0 → 1); T8b DB outage returned `/health` 503 with clear log error and recovered to 200 on `start db` (`evidence/T8/`). |
 
-**Optional Bonus (verified live on EC2, 17 Dec 2026):** The MCP server, Gemini agent, and Caddy HTTPS proxy run behind `https://biolab-mcp.duckdns.org/mcp` (Let's Encrypt TLS on TCP 443, DuckDNS systemd timer). All four required demo clips passed: in-app Gemini assistant booking (`list_equipment → find_free_slots → book_equipment`), Claude custom connector, Codex MCP client (SOP gate refusal + booking + server log), and `401 Unauthorized` rejection for missing/invalid tokens (`evidence/bonus-ec2-2026-12-17.md`, `docs/testing/bonus-verification.md`).
+**Optional Bonus (verified live on EC2, 17 Dec 2026):** The MCP server, Gemini agent, and Caddy HTTPS proxy run behind `https://biolab-mcp.duckdns.org/mcp` (Let's Encrypt TLS on TCP 443, DuckDNS systemd timer). All four required demo clips passed: in-app Gemini assistant booking (`list_equipment → find_free_slots → book_equipment`, Booking ID `#7`), Claude custom connector, Codex MCP client (SOP gate refusal + booking + server log), and `401 Unauthorized` rejection for missing/invalid tokens (`evidence/bonus-ec2-2026-12-17.md`, `evidence/bonus/bonus-01..05`, `docs/testing/bonus-verification.md`).
 
 ## 5.3 Failure drills, recovery, and limitations (R4, R8)
 
