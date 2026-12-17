@@ -6,7 +6,7 @@ Owner: Bundle 1 lead. Purpose: make sure the six bundles' work fits together and
 |---|---|---|---|
 | Review 0: design | 2026-12-05 | Proposal v2, task bundles v2, brief | **Done**: findings F0-1 to F0-12 below |
 | Review 1: technical checkpoint | Before the Week 13 checkpoint | Local multi-container slice + EC2/VPC evidence | **Pre-run 2026-12-12, updated 2026-12-17 with the EC2 evidence**: 12 of 13 rows pass; 1.12 is partial (`equipment.index`, Bundle 5). Results and evidence below; walk through with the team |
-| Review 2: final | Before the Week 14 submission | Everything in the brief | Checklist ready, run it in Week 14 |
+| Review 2: final | Before the Week 14 submission | Everything in the brief | **Pre-run 2026-12-17**: 5 of 18 rows pass, 9 partial, 4 open (R7, C5, C8, C9). Run it again with the team before submitting |
 
 ## How to run a review (30–45 minutes, whole team)
 
@@ -69,7 +69,7 @@ The brief asks for: working local multi-container system, Dockerfile + Compose, 
 | K1 | Closed 2026-12-16: the bucket exists and the SOP upload, open and list pages are merged (PR #5). A real SOP upload through the app on EC2 (T4) is still to run | R5 and T4 fail; workflow 2 (publish SOPs) can't be shown; FR-6/FR-7 unmet | Bundle 3 | Build against contracts §5–§7 and `publish_sop_version()`; F1-8 |
 | K2 | Closed 2026-12-16: the database runs on the EBS volume, and T3 passed on EC2 (container recreation and stop/start). The PostgreSQL restore from a snapshot (T5) is still to run | T3 on EBS, the stop/start demo (F0-1) and T5 snapshot/restore can't run | Bundle 3, then 4 | Follow `docs/deployment/ec2-session-runbook.md` §D |
 | K3 | ~~Port 80 open only to one `/32`~~ Closed 2026-12-14 | Graders' browsers can't reach the app during the demo (R1) | Bundle 2 | F1-1 fixed: TCP 80 is open to `0.0.0.0/0`. `integration_check.sh` confirms it once the stack is deployed |
-| K4 | Learner Lab can't create IAM roles or policies | No custom least-privilege role | Bundle 3 | Use `LabInstanceProfile`/`LabRole`; document its policy; `aws iam create-user` → AccessDenied as the denied test |
+| K4 | Learner Lab can't create IAM roles or policies | No custom least-privilege role | Bundle 3 | Use `LabInstanceProfile`/`LabRole`; document its policy. Denied-action test: AWS Organizations `ListAccounts` → AccessDenied (`docs/storage/iam-permission-matrix.md`) |
 | K5 | Lab sessions end after 4 h: instance stops, public IP changes, presigned URLs signed with session credentials stop working | Dead links and a wrong URL in the demo | Bundles 2, 6 | Record the new IP after each start (`public-ip-procedure.md`); generate SOP links live (F0-7) |
 | K6 | Snapshot restore or CloudWatch may be blocked in the lab | T5 or R8 evidence missing | Bundles 3, 5 | Show the error; use the brief's pre-approved alternatives (`docker stats`, status checks) |
 | K7 | Equipment and opening-hours pages (5.7) not built | FR-9 unmet | Bundle 5 | F0-9: build it, or describe opening hours as seeded in report §1 |
@@ -83,34 +83,34 @@ Run `integration_check.sh` on the deployed instance first; every line should be 
 
 | # | Requirement | Owner | Evidence expected | Result |
 |---|---|---|---|---|
-| R1 | AMI, type, Region/AZ + rationale; bootstrap steps; SG rules explained; endpoint reachable | 2.1 / 2.3 / 2.4 | report §3, `scripts/bootstrap*.sh`, T1 | |
-| R2 | Custom VPC, public + private subnet, route tables, IGW; private subnet has no IGW route; 1 allowed + 2 blocked paths with command/expected/actual | 2.2 / 2.5 | CLI output, T6 sheet | |
-| R3 | IAM matrix on LabRole; allowed + denied action; roles vs keys explained; no secrets in Git | 3.1 / 3.2 | matrix table, `create-user` AccessDenied output, script PASS | |
-| R4 | Separate EBS volume mounted by UUID; DB on it; survives recreation **and stop/start**; snapshot + restore; container storage vs volume vs EBS explained | 3.3 / 3.4 / 4.3 / (F0-1) | T3, T5, report paragraph | |
-| R5 | Private bucket, BPA on, versioning on, two versions of one object, presigned URL; why S3 vs EBS | 3.5 / 3.6 / 3.8 | `list-object-versions` output, T4 | |
-| R6 | Custom Dockerfile + `.dockerignore`; Compose with 2 services; env, persistence, restart, health check; logs, recreation, clean deploy; 2 improvements + 1 measurement | 4.x | T2, T8, D3 measurement | |
-| R7 | ≥ 3 CLI operations across ≥ 2 services; 1 reusable script with comments, inputs, expected output, error handling; CLI vs Console | 5.1–5.3 | `scripts/`, T7 | |
-| R8 | Metrics/status/logs captured; failure scenario + recovery; cost table + hidden charges; tested cleanup checklist | 5.4–5.6 / 4.6 | T8, cost table, checklist with rehearsal date | |
+| R1 | AMI, type, Region/AZ + rationale; bootstrap steps; SG rules explained; endpoint reachable | 2.1 / 2.3 / 2.4 | report §3, `scripts/bootstrap*.sh`, T1 | Partial. AMI, type, Region/AZ and rationale (report §2–§3, D1); bootstrap script run (`docs/deployment/ec2-configuration.md`); SG rules explained (`security-groups.md`); app answered 200 from outside AWS on 16 Dec. Open: T1 evidence (`evidence/T1/` is empty), 2.x |
+| R2 | Custom VPC, public + private subnet, route tables, IGW; private subnet has no IGW route; 1 allowed + 2 blocked paths with command/expected/actual | 2.2 / 2.5 | CLI output, T6 sheet | Partial. VPC, subnets, route tables and IGW in `docs/deployment/networking.md`; the private route table has no IGW route; allowed HTTP and blocked SSH and 5432 recorded (`network-tests.md`, `evidence/ec2-run-2026-12-16.md`). Open: T6 evidence files, the formal NET-01 run and a `describe-vpcs` listing, 2.5 |
+| R3 | IAM matrix on LabRole; allowed + denied action; roles vs keys explained; no secrets in Git | 3.1 / 3.2 | matrix table, `create-user` AccessDenied output, script PASS | Partial. IAM matrix on LabRole: 21 actions allowed, Organizations `ListAccounts` denied (`docs/storage/iam-permission-matrix.md`); roles vs keys explained (report §3); no secrets in Git (CI and `integration_check.sh`). Open: the denied-action output in `evidence/T6/`, 3.1/3.2 |
+| R4 | Separate EBS volume mounted by UUID; DB on it; survives recreation **and stop/start**; snapshot + restore; container storage vs volume vs EBS explained | 3.3 / 3.4 / 4.3 / (F0-1) | T3, T5, report paragraph | Partial. EBS volume mounted by UUID with the database on it; it survived container recreation and an EC2 stop/start (T3 pass); snapshot taken and restored at file level (`docs/storage/aws-storage-configuration.md`); storage explained (`docs/deployment/storage-explained.md`). Open: T5, restoring PostgreSQL from the snapshot, 3.4 |
+| R5 | Private bucket, BPA on, versioning on, two versions of one object, presigned URL; why S3 vs EBS | 3.5 / 3.6 / 3.8 | `list-object-versions` output, T4 | Partial. Private bucket with Block Public Access, versioning and encryption (`integration_check.sh` 21/21); two versions and presigned URLs tested (`aws-storage-configuration.md` §3); S3 vs EBS in D2. Open: T4 through the app on EC2, with `list-object-versions` output in `evidence/T4/`, 3.6/3.7 |
+| R6 | Custom Dockerfile + `.dockerignore`; Compose with 2 services; env, persistence, restart, health check; logs, recreation, clean deploy; 2 improvements + 1 measurement | 4.x | T2, T8, D3 measurement | Pass. Custom multi-stage Dockerfile and `.dockerignore`; Compose with `app` and `db` (plus the bonus profile); env, persistence, restart and health checks; logs, recreation and failure recovery (T2, T3, T8 pass); D3 measurement. The clean redeploy is tracked in C8 |
+| R7 | ≥ 3 CLI operations across ≥ 2 services; 1 reusable script with comments, inputs, expected output, error handling; CLI vs Console | 5.1–5.3 | `scripts/`, T7 | Open. No AWS CLI automation script in `scripts/` yet; T7 pending, 5.1–5.3 |
+| R8 | Metrics/status/logs captured; failure scenario + recovery; cost table + hidden charges; tested cleanup checklist | 5.4–5.6 / 4.6 | T8, cost table, checklist with rehearsal date | Partial. Status, logs and a failure with recovery shown (T8 pass; `integration_check.sh`); README has a teardown section. Open: cost table with hidden charges and a tested cleanup checklist, 5.4–5.6 |
 
 ### Research (brief §6)
 
 | # | Check | Owner | Result |
 |---|---|---|---|
-| D | ≥ 3 decision records, each with all 7 fields, ≥ 2 alternatives, ≥ 1 source; ≥ 1 with a measurement; evidence labelled measured / estimated / opinion | 2.8 / 3.8 / 4.8, compiled by 1.9 | `python scripts/check_decision_records.py` → all OK |
+| D | ≥ 3 decision records, each with all 7 fields, ≥ 2 alternatives, ≥ 1 source; ≥ 1 with a measurement; evidence labelled measured / estimated / opinion | 2.8 / 3.8 / 4.8, compiled by 1.9 | Pass (2026-12-17): `python scripts/check_decision_records.py` → D1–D4 all OK; D3 and D4 include measurements. D1, D2 and D3 are each a little over one page (1.2, 1.2, 1.4) |
 
 ### Deliverables (Milestone C)
 
 | # | Deliverable | Owner | Result |
 |---|---|---|---|
-| C1 | Source, requirements, Dockerfile(s), `compose.yaml`, `.dockerignore`, `.env.example` | 4.x | |
-| C2 | README: prerequisites, local start, AWS deployment, testing, troubleshooting, teardown | 6.2 / 5.10 | |
-| C3 | Architecture diagram matches the **deployed** resources (fill the inventory below; names, CIDRs and ports agree) | 1.2 | |
-| C4 | Config evidence, scripts, representative logs, backup/restore evidence in `evidence/` | all | |
-| C5 | Report 5–10 pages in the recommended structure | 6.7 (+1.8, 1.9, 5.9, 6.5, 6.6) | |
-| C6 | Test sheet T1–T8 complete (goal, steps, expected, actual, pass/fail, date, evidence ref) | 6.1 / 6.8 | |
-| C7 | Cost analysis, references, contribution table, AI-assistance declaration | 5.5 / 6.3 | |
-| C8 | Clean redeploy from the README on a fresh instance succeeded | 6.9 / 4.5 | |
-| C9 | Demo script rehearsed twice, everyone speaks, presigned link generated live | 6.4 | |
+| C1 | Source, requirements, Dockerfile(s), `compose.yaml`, `.dockerignore`, `.env.example` | 4.x | Pass: all present; CI builds the image and validates the Compose files |
+| C2 | README: prerequisites, local start, AWS deployment, testing, troubleshooting, teardown | 6.2 / 5.10 | Pass (draft): README has prerequisites, local start, AWS deployment, testing, troubleshooting and teardown, plus the bonus. Confirmed only once C8 succeeds |
+| C3 | Architecture diagram matches the **deployed** resources (fill the inventory below; names, CIDRs and ports agree) | 1.2 | Pass (2026-12-17): the diagram matches the inventory (names, CIDRs, ports 80/22/443, the volume and the bucket) |
+| C4 | Config evidence, scripts, representative logs, backup/restore evidence in `evidence/` | all | Partial: `evidence/T2/`, `T3/`, `T8/` and `integration/` are filled; `T1/`, `T4/`, `T5/`, `T6/` and `T7/` are empty |
+| C5 | Report 5–10 pages in the recommended structure | 6.7 (+1.8, 1.9, 5.9, 6.5, 6.6) | Open: sections 1–5 measure 13.9 A4 pages (section 4 alone 5.2) and section 6 is not written yet; the brief asks for about 5–10 |
+| C6 | Test sheet T1–T8 complete (goal, steps, expected, actual, pass/fail, date, evidence ref) | 6.1 / 6.8 | Partial: T2, T3 and T8 pass; T1, T4, T5, T6 and T7 pending (`docs/testing/test-sheet.md`) |
+| C7 | Cost analysis, references, contribution table, AI-assistance declaration | 5.5 / 6.3 | Partial: contribution table and AI-assistance declaration (`docs/testing/ai-assistance-declaration.md`) in place; cost analysis and report section 6 missing |
+| C8 | Clean redeploy from the README on a fresh instance succeeded | 6.9 / 4.5 | Open: clean redeploy not run yet, 6.9 |
+| C9 | Demo script rehearsed twice, everyone speaks, presigned link generated live | 6.4 | Open: demo script written (`docs/testing/demo-script.md`); rehearsals not recorded yet |
 
 ## Deployed resource inventory (fill in after deployment, for C3)
 

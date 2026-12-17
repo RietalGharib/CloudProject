@@ -70,6 +70,8 @@ aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens requir
 
 Bonus keys, optional and commented out in `.env.example`: `COMPOSE_PROFILES` (`bonus` to start the bonus services), `MCP_DOMAIN` (the DuckDNS name, e.g. `biolab-mcp.duckdns.org`), `AGENT_URL` (`http://agent:8002`; empty hides the Assistant page), `GEMINI_API_KEY` (secret: only in the real `.env`), `GEMINI_MODEL` and `GEMINI_BACKUP_MODELS`.
 
+Optional host settings for Compose: `PGDATA_DIR` (default `/mnt/biolab-data/pgdata`) and `APP_PORT` (default 80; 8080 locally).
+
 No AWS access keys appear anywhere: on EC2 the app gets temporary credentials from `LabInstanceProfile` through IMDSv2.
 
 ## 5. Application (Flask)
@@ -97,6 +99,7 @@ Endpoint names that templates and other bundles rely on:
 | `sops.open` | `GET /sops/<int:version_id>/open` → 302 to a presigned URL | 3.6 / 3.7 | done (`app/sops/routes.py`, `app/sop_gate/storage.py`) |
 | `sops.upload` | `POST /sops/upload` | 3.7 | done: technicians only; calls `publish_sop_version()` |
 | `equipment.index` | `/equipment` | 5.7 | to do; nav link appears automatically |
+| `index` | `/` → the login page, the technician schedule or the booking page, by role | 1.6 / 1.7 | done |
 | `bookings_api.me`, `bookings_api.equipment`, `bookings_api.my_bookings`, `bookings_api.cancel` | `GET /api/me`, `GET /api/equipment`, `GET /api/bookings/mine`, `POST /api/bookings/<id>/cancel` | bonus (4) | done; used by the MCP server |
 | `assistant.page`, `assistant.ask` | `/assistant/`, `POST /assistant/ask` | bonus (4) | done; 404 unless `AGENT_URL` is set |
 
