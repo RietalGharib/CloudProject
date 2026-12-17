@@ -9,14 +9,17 @@
 </div>
 
 <section class="panel assistant">
-  <ol id="chat" class="chat" aria-live="polite"></ol>
+  <ol id="chat" class="chat" aria-live="polite" data-user-id="{{ g.user.id }}"></ol>
   <form id="ask" class="chat-form">
     <label for="message" class="visually-hidden">Message</label>
     <textarea id="message" name="message" rows="2" maxlength="1000" required
               placeholder="What would you like to do?"></textarea>
     <button type="submit" class="button primary">Send</button>
   </form>
-  <p class="muted small">AI answers can be wrong. Check “My bookings” for the real state.</p>
+  <div class="page-head-row">
+    <p class="muted small">AI answers can be wrong. Check “My bookings” for the real state.</p>
+    <button type="button" id="clear-chat" class="button ghost small">Clear chat</button>
+  </div>
 </section>
 <script src="{{ url_for('static', filename='js/assistant.js') }}" defer></script>
 {% endblock %}

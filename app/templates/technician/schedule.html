@@ -127,10 +127,11 @@
   {% if bookings %}
   <div class="table-wrap">
     <table class="data">
-      <thead><tr><th>When</th><th>Device</th><th>Student</th><th>SOP</th><th>Purpose</th><th>Status</th><th>Cancel with reason</th></tr></thead>
+      <thead><tr><th>ID</th><th>When</th><th>Device</th><th>Student</th><th>SOP</th><th>Purpose</th><th>Status</th><th>Cancel with reason</th></tr></thead>
       <tbody>
       {% for b in bookings %}
         <tr {% if b.status == 'cancelled' %}class="is-cancelled"{% endif %}>
+          <td class="nowrap muted">#{{ b.id }}</td>
           <td class="nowrap">{% if view == 'week' %}{{ b.starts_at|day_label }}<br>{% endif %}{{ b.starts_at|hm }}–{{ b.ends_at|hm }}</td>
           <td>{{ b.equipment_name }}</td>
           <td>{{ b.student_name }}<br><span class="muted small">{{ b.student_email }}</span></td>
