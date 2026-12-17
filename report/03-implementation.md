@@ -45,6 +45,7 @@ Deployments run via `scripts/deploy.sh`, which enforces pre-flight safety checks
 
 ## 3.5 AWS CLI automation (R7)
 
-On the deployed instance, `scripts/integration_check.sh` already uses the AWS CLI across EC2, Security Groups, IAM/STS, and S3 (`describe-instances`, `describe-security-groups`, `get-public-access-block`, `get-bucket-versioning`) with role credentials and zero embedded secrets.
+We automated recurring AWS operational tasks in two version-controlled Bash scripts that use ambient role credentials (`LabInstanceProfile` via IMDSv2 on EC2 or an AWS Academy CLI session) with zero embedded secrets and strict `set -euo pipefail` error handling:
 
-> **[Pending Bundle 5 — tasks 5.1–5.3, T7]:** Add the summary of the dedicated reusable AWS CLI operational script (inputs, expected output, error handling across EC2/EBS/S3) and the CLI vs. AWS Console advantage/limitation paragraph once Bundle 5 merges its script and `evidence/T7/`.
+- **`scripts/aws_ops.sh`** (unit-tested in `tests/test_aws_ops.py`): provides four subcommands filtered by `Project=biolab-portal` — `status` (EC2 state, IPs, IMDSv2 hop limit, SG inbound rules, EBS volume, and S3 BPA/versioning), `snapshot [--dry-run] [--name <label>]` (creates tagged `biolab-data-YYYYMMDD` EBS snapshots), `s3-check` (verifies Block Public Access, SSE-S3 encryption, versioning, and lists SOP versions under `sops/`), and `cleanup-check` (read-only teardown inventory and safe deletion order). Missing `aws` binaries, expired credentials, and unknown flags exit with explicit non-zero diagnostics.
+- **`scripts/integration_check.sh`**: runs a 21-check end-to-end audit on `biolab-ec2` combining AWS CLI checks (EC2, SG, IAM/STS, S3) with Docker, PostgreSQL, EBS mount, and HTTP `/health` assertions (`evidence/integration/check-20261216-1808.txt`).
