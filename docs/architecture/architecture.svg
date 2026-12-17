@@ -48,7 +48,7 @@
   <!-- Security group -->
   <rect x="390" y="248" width="700" height="490" rx="8" fill="none" stroke="#dd344c" stroke-width="2" stroke-dasharray="9 5"/>
   <text x="405" y="270" class="th" fill="#b3172e">Security group  biolab-web-sg</text>
-  <text x="405" y="289" class="ts">Inbound: TCP 80 from 0.0.0.0/0  ·  TCP 22 from team IP /32 only  ·  no rule for 5432  ·  Outbound: all</text>
+  <text x="405" y="289" class="ts">In: TCP 80 from 0.0.0.0/0 · TCP 22 from team IP /32 · TCP 443 for the bonus proxy · no 5432 rule · Out: all</text>
 
   <!-- EC2 -->
   <rect x="410" y="304" width="660" height="420" rx="8" fill="#ffffff" stroke="#ed7100" stroke-width="2.4"/>
@@ -58,7 +58,7 @@
 
   <!-- Docker Compose -->
   <rect x="430" y="362" width="620" height="258" rx="8" fill="#f5faff" stroke="#2496ed" stroke-width="1.6" stroke-dasharray="6 4"/>
-  <text x="445" y="383" class="ts" fill="#1a6fb3" font-weight="600">Docker Engine + Compose · networks: backend (internal, no internet) + frontend (app only)</text>
+  <text x="445" y="383" class="ts" fill="#1a6fb3" font-weight="600">Docker Compose · backend (internal, no internet) · frontend (app; bonus mcp, agent, proxy)</text>
 
   <!-- app container -->
   <rect x="450" y="396" width="580" height="92" rx="7" fill="#ffffff" stroke="#2496ed" stroke-width="2"/>

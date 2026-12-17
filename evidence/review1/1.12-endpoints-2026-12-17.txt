@@ -1,0 +1,31 @@
+# Review 1 row 1.12, re-run 2026-12-17 on main (998b9e5): endpoint names vs docs/integration/contracts.md §5
+# AGENT_URL set so the bonus Assistant routes register, as on EC2 with the bonus profile
+$ flask --app wsgi routes
+Endpoint                  Methods    Rule
+------------------------  ---------  --------------------------------------------
+assistant.ask             POST       /assistant/ask
+assistant.page            GET        /assistant/
+auth.dev_login            POST       /login/dev
+auth.login                GET, POST  /login
+auth.logout               POST       /logout
+bookings.cancel           POST       /bookings/<int:booking_id>/cancel
+bookings.create           POST       /bookings
+bookings.mine             GET        /bookings
+bookings.new              GET        /bookings/new
+bookings_api.cancel       POST       /api/bookings/<int:booking_id>/cancel
+bookings_api.create       POST       /api/bookings
+bookings_api.equipment    GET        /api/equipment
+bookings_api.me           GET        /api/me
+bookings_api.my_bookings  GET        /api/bookings/mine
+bookings_api.schedule     GET        /api/equipment/<int:equipment_id>/schedule
+health                    GET        /health
+index                     GET        /
+sop_gate.acknowledge      POST       /acknowledgements
+sops.index                GET        /sops/
+sops.open                 GET        /sops/<int:version_id>/open
+sops.upload               POST       /sops/upload
+technician.cancel         POST       /technician/bookings/<int:booking_id>/cancel
+technician.schedule       GET        /technician/schedule
+
+# Contract names (17): registered 16; missing: equipment.index (task 5.7, Bundle 5).
+# Registered but not yet in the contract (bonus): assistant.page, assistant.ask, bookings_api.me, bookings_api.equipment, bookings_api.my_bookings, bookings_api.cancel; also index (/ redirect).

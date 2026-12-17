@@ -15,7 +15,7 @@ Create every resource with the `Name` below **and** the tag `Project=biolab-port
 | Internet gateway | `biolab-igw` | attached to `biolab-vpc` | 2.2 |
 | Public route table | `biolab-public-rt` | `10.0.0.0/16 → local`, `0.0.0.0/0 → biolab-igw`; associated with `biolab-public-a` | 2.2 |
 | Private route table | `biolab-private-rt` | `10.0.0.0/16 → local` only; associated with `biolab-private-a` | 2.2 |
-| Security group | `biolab-web-sg` | in: TCP 80 from `0.0.0.0/0`; TCP 22 from the team's current IP `/32`. **No rule for 5432.** Out: all | 2.3 |
+| Security group | `biolab-web-sg` | in: TCP 80 from `0.0.0.0/0`; TCP 22 from the team's current IP `/32`; TCP 443 from `0.0.0.0/0` for the bonus HTTPS proxy only (added 2026-12-17; remove it if the bonus is not deployed). **No rule for 5432.** Out: all | 2.3 |
 | EC2 instance | `biolab-ec2` | Amazon Linux 2023, `t3.small`, in `biolab-public-a`, SG `biolab-web-sg`, instance profile `LabInstanceProfile`, IMDSv2 required, **metadata hop limit 2** | 2.4 / 3.1 |
 | EBS data volume | `biolab-data` | gp3, 10 GiB, **us-east-1a** | 3.3 |
 | EBS snapshots | `biolab-data-YYYYMMDD` | from `biolab-data` | 3.4 |
@@ -41,13 +41,14 @@ aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens requir
 
 | Item | Contract |
 |---|---|
-| Service names | `app`, `db` (scripts and docs use these names) |
-| App command | `gunicorn --bind 0.0.0.0:8000 --workers 2 wsgi:app` |
+| Service names | `app`, `db` (scripts and docs use these names). Bonus, only with the Compose profile `bonus`: `mcp`, `agent` and `proxy` (Caddy), all on `frontend` only, so none can reach `db` |
+| App command | `gunicorn --bind 0.0.0.0:8000 --workers 2 --timeout 90 wsgi:app` (the timeout covers the bonus Assistant page) |
 | App health | `GET /health` → `200 {"status": "ok", "database": "ok"}`, or `503` if the database is unreachable (task 4.7) |
 | DB health | `pg_isready -U $POSTGRES_USER -d $POSTGRES_DB` |
 | Start order | `app` `depends_on: db: condition: service_healthy` |
 | Schema load | mount `./db/schema.sql` into `/docker-entrypoint-initdb.d/01-schema.sql` (read-only). Runs only when `pgdata` is empty. |
-| Restart policy | `unless-stopped` for both services |
+| Restart policy | `unless-stopped` for every service |
+| Published ports | `app` only: host 80 → 8000. Bonus: `proxy` only, host 443. `db`, `mcp` and `agent` publish nothing |
 
 ## 4. Environment variables
 
@@ -66,6 +67,8 @@ aws ec2 modify-instance-metadata-options --instance-id <id> --http-tokens requir
 | `PRESIGNED_URL_TTL_SECONDS` | `300` | app |
 | `DB_POOL_MAX` | `10` | app |
 | `ENABLE_DEV_LOGIN` | `0` (**must be 0 or absent on EC2**) | app |
+
+Bonus keys, optional and commented out in `.env.example`: `COMPOSE_PROFILES` (`bonus` to start the bonus services), `MCP_DOMAIN` (the DuckDNS name, e.g. `biolab-mcp.duckdns.org`), `AGENT_URL` (`http://agent:8002`; empty hides the Assistant page), `GEMINI_API_KEY` (secret: only in the real `.env`), `GEMINI_MODEL` and `GEMINI_BACKUP_MODELS`.
 
 No AWS access keys appear anywhere: on EC2 the app gets temporary credentials from `LabInstanceProfile` through IMDSv2.
 
@@ -90,10 +93,14 @@ Endpoint names that templates and other bundles rely on:
 | `sop_gate.acknowledge` | `POST /acknowledgements` | 1.5 | done |
 | `technician.schedule`, `technician.cancel` | `/technician/schedule`, `POST /technician/bookings/<id>/cancel` | 1.7 | done |
 | `bookings_api.schedule`, `bookings_api.create` | `GET /api/equipment/<id>/schedule`, `POST /api/bookings` | 1.4 | done |
-| `sops.index` | `/sops` | 5.8 | to do; nav link appears automatically |
-| `sops.open` | `GET /sops/<int:version_id>/open` → 302 to a presigned URL | 3.6 / 3.7 | to do; booking page links to it automatically |
-| `sops.upload` | `/sops/upload` | 3.7 | to do |
+| `sops.index` | `/sops/` | 3.7 / 5.8 | done (Bundle 3 first version, `app/sops/routes.py`); Bundle 5 may restyle it |
+| `sops.open` | `GET /sops/<int:version_id>/open` → 302 to a presigned URL | 3.6 / 3.7 | done (`app/sops/routes.py`, `app/sop_gate/storage.py`) |
+| `sops.upload` | `POST /sops/upload` | 3.7 | done: technicians only; calls `publish_sop_version()` |
 | `equipment.index` | `/equipment` | 5.7 | to do; nav link appears automatically |
+| `bookings_api.me`, `bookings_api.equipment`, `bookings_api.my_bookings`, `bookings_api.cancel` | `GET /api/me`, `GET /api/equipment`, `GET /api/bookings/mine`, `POST /api/bookings/<id>/cancel` | bonus (4) | done; used by the MCP server |
+| `assistant.page`, `assistant.ask` | `/assistant/`, `POST /assistant/ask` | bonus (4) | done; 404 unless `AGENT_URL` is set |
+
+**JSON API sign-in (bonus):** `/api/` also accepts `Authorization: Bearer <token>` with a personal token from `flask --app wsgi create-token` (table `api_tokens`). A token acts as its user with that user's role; token requests need no CSRF header; HTML pages never accept tokens.
 
 ## 6. Database
 
@@ -103,6 +110,7 @@ Endpoint names that templates and other bundles rely on:
   from `app/sop_gate/service.py`. It deactivates the old version and activates the new one atomically.
 - **Bookings:** always go through `create_booking()` / `cancel_booking()` in `app/bookings/service.py`, never raw INSERTs, so the device lock, opening hours and SOP gate apply.
 - Schema changes after the first deployment: add a numbered file in `db/migrations/` and update `schema.md`. The Bundle 1 lead reviews it.
+- **API tokens (bonus):** table `api_tokens` (`db/migrations/001_api_tokens.sql`); use `app/api_tokens.py`, which stores only the SHA-256 hash of each token.
 
 ## 7. S3 objects
 

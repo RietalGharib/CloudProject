@@ -14,6 +14,7 @@ Source of truth: [`db/schema.sql`](../../db/schema.sql). Diagram: [`er-diagram.s
 | `sop_versions` | one uploaded SOP PDF version, pointing at an S3 object version | SOP upload (3.7) via `publish_sop_version()` | SOP gate (1.5), SOP page (5.8) |
 | `sop_acknowledgements` | "user X read SOP version Y" | SOP gate (1.5) | SOP gate, booking page |
 | `bookings` | one reserved time slot on one device | booking rules (1.4) | booking + schedule pages |
+| `api_tokens` (bonus) | one personal API token, stored only as its SHA-256 hash; added by `db/migrations/001_api_tokens.sql` | `create-token` command, Assistant page (one-request tokens) | JSON API sign-in (`/api/` only), MCP server |
 
 ## Rules the database enforces
 
