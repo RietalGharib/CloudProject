@@ -15,10 +15,11 @@
   {% if upcoming %}
   <div class="table-wrap">
     <table class="data">
-      <thead><tr><th>Device</th><th>Date</th><th>Time</th><th>SOP</th><th>Purpose</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <thead><tr><th>ID</th><th>Device</th><th>Date</th><th>Time</th><th>SOP</th><th>Purpose</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
       {% for b in upcoming %}
         <tr {% if b.id == highlight %}class="highlight"{% endif %}>
+          <td class="nowrap muted">#{{ b.id }}</td>
           <td><strong>{{ b.equipment_name }}</strong><br><span class="muted small">{{ b.location }}</span></td>
           <td>{{ b.starts_at|day_label }}</td>
           <td class="nowrap">{{ b.starts_at|hm }}–{{ b.ends_at|hm }}</td>
@@ -45,10 +46,11 @@
   <h2 class="section-title">Past and cancelled</h2>
   <div class="table-wrap">
     <table class="data">
-      <thead><tr><th>Device</th><th>Date</th><th>Time</th><th>Status</th><th>Note</th></tr></thead>
+      <thead><tr><th>ID</th><th>Device</th><th>Date</th><th>Time</th><th>Status</th><th>Note</th></tr></thead>
       <tbody>
       {% for b in history %}
         <tr>
+          <td class="nowrap muted">#{{ b.id }}</td>
           <td>{{ b.equipment_name }}</td>
           <td>{{ b.starts_at|day_label }}</td>
           <td class="nowrap">{{ b.starts_at|hm }}–{{ b.ends_at|hm }}</td>
