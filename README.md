@@ -282,17 +282,23 @@ docker compose -f compose.yaml -f compose.local.yaml exec -T db psql -U biolab -
 
 Do this after the required deployment works (sections above).
 
-1. **Fixed public IP.** Allocate an Elastic IP and associate it with `biolab-ec2`, so the address doesn't change when
-   the lab session restarts. Release it during teardown.
-2. **Domain name.** Any domain works. Free option: sign in at [duckdns.org](https://www.duckdns.org), create a
-   subdomain (e.g. `biolab-mcp`) and set it to the Elastic IP. Check: `nslookup biolab-mcp.duckdns.org`.
+1. **Domain name.** The Learner Lab does not allow Elastic IPs, so the public IP changes every session. Use a free
+   [DuckDNS](https://www.duckdns.org) name instead: sign in, create a subdomain (e.g. `biolab-mcp`) and set it to the
+   instance's current public IP.
+2. **Keep the name pointed at the instance.** On the instance run `sudo scripts/duckdns/install.sh biolab-mcp` and paste
+   the DuckDNS token at the hidden prompt. It installs a systemd timer that sends the new public IP to DuckDNS at every
+   boot and every 10 minutes; the token is stored only in `/etc/biolab/duckdns.curl` (root, mode 600).
+   Check: `nslookup biolab-mcp.duckdns.org` returns the instance's public IP.
 3. **Open port 443.** Add an inbound rule to `biolab-web-sg`: HTTPS, TCP 443, source `0.0.0.0/0`.
 4. **Configure.** In `/opt/biolab-portal/.env` add `MCP_DOMAIN=...`, `AGENT_URL=http://agent:8002`,
-   `GEMINI_API_KEY=...` and `COMPOSE_PROFILES=bonus` (type the key in on the instance; never paste it into chat or git).
-5. **Add the token table** (only if the database was created before this branch):
+   `GEMINI_API_KEY=...` and `COMPOSE_PROFILES=bonus` (type the key in on the instance at a hidden prompt, e.g.
+   `read -rs`; never paste it into chat, a screenshot or git).
+5. **Add the token table** (only if the database was created before the bonus existed; a database created from the
+   current `db/schema.sql` already has it):
    `docker compose exec -T db psql -U biolab -d biolab < db/migrations/001_api_tokens.sql`
-6. **Start:** `docker compose up -d --build`, then `docker compose ps`: `proxy`, `mcp` and `agent` should be running
-   and healthy. `docker compose logs proxy` should show "certificate obtained successfully".
+6. **Start:** `./scripts/deploy.sh` (or `docker compose up -d --build`), then `docker compose ps`: `proxy`, `mcp` and `agent` should be running
+   and healthy. `docker compose logs proxy` should show "certificate obtained successfully". Caddy proves the domain on port 443 (TLS-ALPN), so port 80 stays with
+   the app.
 7. **Check from your own computer:**
    ```bash
    curl https://<MCP_DOMAIN>/healthz                     # {"status":"ok"}
@@ -346,16 +352,16 @@ Fully quit and reopen Codex. In the CLI, `/mcp` lists the server and its 7 tools
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `proxy` logs show certificate errors | Domain doesn't point at the Elastic IP, or port 443 is closed | Check `nslookup`, the 443 rule; then `docker compose restart proxy` |
+| `proxy` logs show certificate errors | Domain doesn't point at the current public IP, or port 443 is closed | `sudo systemctl start duckdns-update`, check `nslookup` and the 443 rule; then `docker compose restart proxy` |
 | `proxy` exits at start | `MCP_DOMAIN` is empty | Set it in `.env` |
 | `421` / "Invalid Host header" | Requests use a name other than `MCP_DOMAIN` | Use exactly `https://<MCP_DOMAIN>/mcp` |
 | 401 although a token is sent | Token revoked, mistyped, or `Bearer ` prefix missing | `list-tokens`, or create a new one |
 | A tool says "acknowledge the SOP first" | Working as designed: SOP gate | The user acknowledges it on the website |
 | Assistant page: "AI service is busy" | Gemini free tier overloaded | Wait a minute; backup models are tried automatically |
 | No "Assistant" link in the menu | `AGENT_URL` not set | Add it to `.env` and recreate `app` |
-| Codex doesn't list the tools | It started before the variable was set | Quit Codex completely (File → Quit) and reopen |
+| Codex doesn't list the tools | It started before the variable was set, or still has an old token (server logs 401) | Quit Codex completely; on Windows the desktop app keeps the old environment until you sign out of Windows or restart |
 
-Teardown: the bonus adds the Elastic IP (release it) and the `caddy-data` volume (removed with `docker compose down -v`).
+Teardown: the bonus adds the `caddy-data` volume (removed with `docker compose down -v`), the HTTPS rule in `biolab-web-sg`, the DuckDNS name (delete it on duckdns.org) and the API tokens (`revoke-token`).
 
 ## Team
 

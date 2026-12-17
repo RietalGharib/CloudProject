@@ -123,14 +123,16 @@ Codex runs on your own computer, so it can use the local server before anything 
 
 To revoke: `flask --app wsgi list-tokens <email>`, then `revoke-token <id>`.
 
-## Still to do
+## EC2 deployment
 
-Code, configuration and documentation are complete (README section "Bonus", `docs/bonus/architecture.svg`).
-What is left needs the EC2 deployment:
+Deployed on 17 Dec 2026 (evidence: `evidence/bonus-ec2-2026-12-17.md`):
 
-1. Elastic IP on `biolab-ec2`, a domain name pointing at it (e.g. DuckDNS), port 443 open in `biolab-web-sg`.
-2. `MCP_DOMAIN`, `AGENT_URL`, `GEMINI_API_KEY`, `COMPOSE_PROFILES=bonus` in the instance's `.env`; migration 001;
-   `docker compose up -d --build`. The HTTPS proxy is tested locally with a self-signed certificate; the real
-   Let's Encrypt certificate can only be tested with the public domain.
-3. Claude custom connector and Codex pointed at `https://<MCP_DOMAIN>/mcp`.
-4. Demo video: the agent's multi-step task, Claude, Codex, one request rejected with 401; tool calls visible, tokens hidden.
+1. DuckDNS name `biolab-mcp.duckdns.org`, kept pointed at the changing public IP by `scripts/duckdns` (the Learner Lab
+   does not allow Elastic IPs); HTTPS (TCP 443) open in `biolab-web-sg`.
+2. `MCP_DOMAIN`, `AGENT_URL`, `GEMINI_API_KEY`, `COMPOSE_PROFILES=bonus` in the instance's `.env`; no migration needed
+   (the database was created from the current schema). Caddy obtained a Let's Encrypt certificate.
+3. Claude custom connector and the Codex desktop app connected to `https://biolab-mcp.duckdns.org/mcp`, each with its
+   own token for the demo student; both answered `whoami` as that student.
+
+Still to do: the demo video (the agent's multi-step task, Claude, Codex, one request rejected with 401; tool calls
+visible, tokens hidden).

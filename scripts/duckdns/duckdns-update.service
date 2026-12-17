@@ -1,0 +1,8 @@
+[Unit]
+Description=Point the BioLab MCP DuckDNS name at this instance's public IP
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/duckdns-update
