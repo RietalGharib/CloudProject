@@ -5,7 +5,7 @@
 **Course:** CSE363  
 **Task:** 2.3 - Security Groups  
 **Status:** Created, Configured, Associated and Verified - Application Runtime Validation Pending  
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-17
 
 ## 1. Security Group Details
 
@@ -27,8 +27,9 @@
 |---|---|---|---|---|
 | HTTP | TCP | 80 | 0.0.0.0/0 | Verified |
 | SSH | TCP | 22 | Authorized administrator public IPv4 address (/32) | Verified |
+| HTTPS | TCP | 443 | 0.0.0.0/0 | Added 2026-12-17 (bonus) |
 
-The active security group contains exactly two inbound rules.
+The active security group contains three inbound rules: HTTP and SSH for the required deployment, and HTTPS (added 2026-12-17) for the bonus MCP endpoint.
 
 HTTP access is permitted from all IPv4 addresses to support public access to the BioLab Portal.
 
@@ -48,6 +49,7 @@ The authorized administrator source IP is omitted from this document for privacy
 |---|---|
 | 2026-12-11 | HTTP and SSH initially restricted to an authorized public IPv4 address (/32). |
 | 2026-12-14 | HTTP source updated to 0.0.0.0/0 to align with the integration contract. SSH restriction retained. |
+| 2026-12-17 | HTTPS (TCP 443) from 0.0.0.0/0 added for the bonus Caddy proxy in front of the MCP server. Added by Rietal Kamal with the account owner's agreement. |
 
 ## 3. Outbound Rules
 
@@ -81,6 +83,16 @@ HTTP access is permitted from 0.0.0.0/0 to support public web access and comply 
 Public network access does not grant authenticated application privileges. Application authentication and role-based authorization must control access to protected functionality.
 
 HTTP connectivity and application access will be verified after deployment.
+
+### HTTPS Access - Port 443 (bonus)
+
+Allows Claude and Codex to reach the remote MCP server at `https://<MCP_DOMAIN>/mcp` through the Caddy reverse proxy (Compose profile `bonus`).
+
+Caddy obtains its Let's Encrypt certificate with the TLS-ALPN challenge on port 443, so port 80 stays with the application.
+
+The MCP and agent containers publish no ports; only Caddy listens on 443. Every MCP request needs a per-user bearer token, and requests without one get 401.
+
+If the bonus is not deployed, this rule can be removed without affecting the required application.
 
 ### SSH Access - Port 22
 
