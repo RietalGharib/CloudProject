@@ -48,7 +48,7 @@
   <!-- Security group -->
   <rect x="390" y="248" width="700" height="490" rx="8" fill="none" stroke="#dd344c" stroke-width="2" stroke-dasharray="9 5"/>
   <text x="405" y="270" class="th" fill="#b3172e">Security group  biolab-web-sg</text>
-  <text x="405" y="289" class="ts">Inbound: TCP 80 from 0.0.0.0/0  ·  TCP 22 from team IP /32 only  ·  no rule for 5432  ·  Outbound: all</text>
+  <text x="405" y="289" class="ts">In: TCP 80 from 0.0.0.0/0 · TCP 22 from team IP /32 · TCP 443 for the bonus proxy · no 5432 rule · Out: all</text>
 
   <!-- EC2 -->
   <rect x="410" y="304" width="660" height="420" rx="8" fill="#ffffff" stroke="#ed7100" stroke-width="2.4"/>
@@ -58,7 +58,7 @@
 
   <!-- Docker Compose -->
   <rect x="430" y="362" width="620" height="258" rx="8" fill="#f5faff" stroke="#2496ed" stroke-width="1.6" stroke-dasharray="6 4"/>
-  <text x="445" y="383" class="ts" fill="#1a6fb3" font-weight="600">Docker Engine + Compose · networks: backend (internal, no internet) + frontend (app only)</text>
+  <text x="445" y="383" class="ts" fill="#1a6fb3" font-weight="600">Docker Compose · backend (internal, no internet) · frontend (app; bonus mcp, agent, proxy)</text>
 
   <!-- app container -->
   <rect x="450" y="396" width="580" height="92" rx="7" fill="#ffffff" stroke="#2496ed" stroke-width="2"/>
@@ -113,8 +113,8 @@
 
   <!-- S3 -->
   <rect x="1190" y="350" width="460" height="168" rx="8" fill="#f4f9ec" stroke="#7aa116" stroke-width="2"/>
-  <text x="1208" y="376" class="tb">Amazon S3 · bucket biolab-sops-&lt;suffix&gt;</text>
-  <text x="1208" y="399" class="ts">Block Public Access: ON (all four settings)</text>
+  <text x="1208" y="376" class="tb">Amazon S3 · biolab-sop-documents-23102371</text>
+  <text x="1208" y="399" class="ts">Block Public Access: ON (all four) · encrypted (SSE-S3)</text>
   <text x="1208" y="418" class="ts">Versioning: ON, so every SOP upload is kept</text>
   <text x="1208" y="437" class="ts">One key per device: sops/equipment-&lt;id&gt;/sop.pdf</text>
   <text x="1208" y="456" class="ts">Database stores each upload's S3 VersionId</text>
@@ -124,7 +124,7 @@
   <!-- EBS data volume -->
   <rect x="1190" y="586" width="460" height="150" rx="8" fill="#f4f9ec" stroke="#7aa116" stroke-width="2"/>
   <text x="1208" y="612" class="tb">Amazon EBS · data volume biolab-data</text>
-  <text x="1208" y="635" class="ts">gp3 · 10 GiB · us-east-1a (must match the instance's AZ)</text>
+  <text x="1208" y="635" class="ts">gp3 · 10 GiB · encrypted · us-east-1a (the instance's AZ)</text>
   <text x="1208" y="654" class="ts">Separate from the root volume, so it survives container</text>
   <text x="1208" y="672" class="ts">recreation, instance stop/start and even instance replacement.</text>
   <text x="1208" y="695" class="ts">Holds the PostgreSQL data directory (pgdata/).</text>

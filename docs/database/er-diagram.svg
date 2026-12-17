@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 840" width="1500" height="840" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1090" width="1500" height="1090" font-family="Segoe UI, Arial, Helvetica, sans-serif">
   <title>BioLab Portal: database schema</title>
   <style>
     .box { fill: #ffffff; stroke: #16232b; stroke-width: 1.6; }
@@ -16,7 +16,7 @@
     .lbl { fill: #4a5b63; font-size: 12px; }
     .sep { stroke: #d9e1e4; }
   </style>
-  <rect width="1500" height="840" fill="#ffffff"/>
+  <rect width="1500" height="1090" fill="#ffffff"/>
 
   <!-- ============================================================ users -->
   <g transform="translate(40,60)">
@@ -165,9 +165,34 @@
   <path class="gate" d="M1260,696 L1250,680 M1260,696 L1270,680"/>
   <text x="560" y="767" class="lbl" fill="#b45309" font-weight="600">booking_requires_acknowledgement: a booking exists only if this user acknowledged this exact SOP version</text>
 
+
+  <!-- ============================================================ api_tokens (bonus) -->
+  <g transform="translate(40,800)">
+    <rect class="box" width="380" height="224" rx="6"/>
+    <path d="M6,0 H374 A6,6 0 0 1 380,6 V34 H0 V6 A6,6 0 0 1 6,0 Z" fill="#5f6b73"/>
+    <text class="hname" x="14" y="23">api_tokens</text><text x="368" y="23" class="type" fill="#ffffff" style="fill:#ffffff">bonus · migration 001</text>
+    <text x="14" y="56" class="key pk">PK</text><text x="46" y="56" class="col">id</text><text x="368" y="56" class="type">bigint identity</text>
+    <text x="14" y="78" class="key fk">FK</text><text x="46" y="78" class="col">user_id</text><text x="368" y="78" class="type">→ users.id, cascade</text>
+    <text x="14" y="100" class="key uq">UQ</text><text x="46" y="100" class="col">token_hash</text><text x="368" y="100" class="type">SHA-256 of the token</text>
+    <text x="46" y="122" class="col">label</text><text x="368" y="122" class="type">text, 1–100 chars</text>
+    <text x="46" y="144" class="col">created_at</text><text x="368" y="144" class="type">timestamptz</text>
+    <text x="46" y="166" class="col">last_used_at</text><text x="368" y="166" class="type">timestamptz, nullable</text>
+    <text x="46" y="188" class="col">revoked_at</text><text x="368" y="188" class="type">timestamptz, nullable</text>
+    <line class="sep" x1="10" y1="198" x2="370" y2="198"/>
+    <text x="14" y="214" class="rule">The token itself is never stored</text>
+  </g>
+  <text x="440" y="830" class="lbl">Bonus (MCP server and in-app assistant): a personal API token acts as its user, with that</text>
+  <text x="440" y="848" class="lbl">user's role, on /api/ only. Revoked tokens stop working at once; the assistant's one-request</text>
+  <text x="440" y="866" class="lbl">tokens are deleted after use.</text>
+
+  <!-- users 1 - * api_tokens -->
+  <path class="rel" d="M40,200 H18 V900 H40"/>
+  <path class="rel" d="M28,192 V208"/>
+  <path class="rel" d="M24,900 L40,890 M24,900 L40,910"/>
+
   <!-- ============================================================ legend -->
-  <text x="40" y="815" font-size="14" font-weight="700" fill="#16232b">BioLab Portal · PostgreSQL 16 schema (db/schema.sql)</text>
-  <g transform="translate(900,800)">
+  <text x="40" y="1065" font-size="14" font-weight="700" fill="#16232b">BioLab Portal · PostgreSQL 16 schema (db/schema.sql)</text>
+  <g transform="translate(900,1050)">
     <path class="rel" d="M0,10 H40 M8,2 V18"/><text x="48" y="15" class="lbl">one</text>
     <path class="rel" d="M100,10 H140 M124,10 L140,0 M124,10 L140,20"/><text x="148" y="15" class="lbl">many</text>
     <text x="200" y="15" class="lbl"><tspan class="key pk">PK</tspan> primary key  <tspan class="key fk">FK</tspan> foreign key  <tspan class="key uq">UQ</tspan> unique</text>

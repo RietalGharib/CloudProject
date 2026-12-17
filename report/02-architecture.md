@@ -26,17 +26,17 @@ Under the shared responsibility model, AWS secures the facilities, hardware, hyp
 | VPC `biolab-vpc` | `10.0.0.0/16` |
 | Public subnet `biolab-public-a` | `10.0.1.0/24`, us-east-1a; routes `10.0.0.0/16 → local`, `0.0.0.0/0 → biolab-igw` |
 | Private subnet `biolab-private-a` | `10.0.2.0/24`, us-east-1a; route `10.0.0.0/16 → local` only |
-| Security group `biolab-web-sg` | In: TCP 80 from `0.0.0.0/0`; TCP 22 from the team's IP `/32`; **no rule for 5432**. Out: all (packages, images, S3 API) |
+| Security group `biolab-web-sg` | In: TCP 80 from `0.0.0.0/0`; TCP 22 from the team's IP `/32`; TCP 443 from `0.0.0.0/0` for the bonus HTTPS proxy only; **no rule for 5432**. Out: all (packages, images, S3 API) |
 
-The database is isolated twice: its port is never published on the host, and the security group has no rule for it, so a mistake in one layer is covered by the other. Inside the instance, `db` is only on the Compose network `backend`, which is `internal` and has no route out; `app` is also on `frontend`, which publishes its port and reaches S3 and the instance metadata service.
+The database is isolated twice: its port is never published on the host, and the security group has no rule for it, so a mistake in one layer is covered by the other. Inside the instance, `db` is only on the Compose network `backend`, which is `internal` and has no route out; `app` is also on `frontend`, which publishes its port and reaches S3 and the instance metadata service. The optional bonus services (MCP server, assistant, HTTPS proxy) join `frontend` only, so none of them can reach the database.
 
 The private subnet has no route to the internet gateway and, deliberately, no NAT gateway, which avoids its hourly charge. Anything placed there is unreachable from the internet but cannot download packages either, so the stack runs in the public subnet; the private subnet is kept for internal resources such as a separate database instance.
 
-Test T6 (Section 5) records one allowed path (browser → port 80) and two blocked paths (outside → 5432, and SSH from a non-team IP). On the deployed instance the SSH test passed and 5432 was refused (a preliminary pass, to repeat with the database running); the browser test runs once the stack is deployed.
+Test T6 (Section 5) records one allowed path (browser → port 80) and two blocked paths (outside → 5432, and SSH from a non-team IP). On the deployed instance the SSH test passed, and on 16 December, with the stack running, `/health` and `/login` answered 200 from outside AWS while TCP 5432 was refused.
 
 ## 2.3 Data flows and storage
 
-The numbers refer to Figure 1. **Booking (flows 1–3):** the request passes the internet gateway and the security group to `app`, which in one transaction locks the device's row, checks opening hours, the student's acknowledgement of the active SOP version and overlapping bookings, and inserts the booking; PostgreSQL writes its files to the EBS volume through a bind mount. **SOPs (flows 4–5):** an upload goes to S3 under one key per device, creating a new object version whose `VersionId` the app stores; students download the PDF **directly from S3** with a presigned URL valid for 300 seconds, so the file never passes through our instance. **Administration (flows 6–8):** SSH from the team's IP (Session Manager also works and needs no inbound port), AWS CLI scripts, and EBS snapshots restored to a new volume to prove recovery.
+The numbers refer to Figure 1. **Booking (flows 1–3):** the request passes the internet gateway and the security group to `app`, which in one transaction locks the device's row, checks opening hours, the student's acknowledgement of the active SOP version and overlapping bookings, and inserts the booking; PostgreSQL writes its files to the EBS volume through a bind mount. **SOPs (flows 4–5):** an upload goes to S3 under one key per device, creating a new object version whose `VersionId` the app stores; students download the PDF **directly from S3** with a presigned URL valid for 300 seconds, so the file never passes through our instance. **Administration (flows 6–8):** Session Manager, which the deployment used and which needs no inbound port, or SSH from the team's IP; AWS CLI scripts; and EBS snapshots restored to a new volume to prove recovery.
 
 | Data | Stored in | Why |
 |---|---|---|
@@ -49,8 +49,8 @@ The schema (diagram in Appendix A) enforces the core rules in the database itsel
 
 ## 2.4 Security rationale
 
-- **Network:** only port 80 is public; SSH is limited to one IP, and Session Manager needs no open port; the database is unpublished and has no security-group rule.
-- **Identity and storage:** short-lived role credentials and no stored keys; a denied action (`aws iam create-user`, expected `AccessDenied`) will confirm the role's limits. S3 Block Public Access stays on, and downloads use presigned URLs that expire after 5 minutes.
+- **Network:** only port 80 is public for the core app (443 only for the bonus proxy, where every request needs a user token); SSH is limited to one IP, and Session Manager needs no open port; the database is unpublished and has no security-group rule.
+- **Identity and storage:** short-lived role credentials and no stored keys. The role was tested: the 21 actions the app and scripts need were allowed, and AWS Organizations `ListAccounts` was denied (IAM permission matrix, Section 3). S3 Block Public Access stays on, and downloads use presigned URLs that expire after 5 minutes.
 - **Application:** role checks on every page, CSRF tokens on every form, students never see other students' names, and the development login is off in deployment (`scripts/integration_check.sh` fails if it is on). All data is synthetic.
 
 References: AWS, *IAM roles for Amazon EC2* (https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html); AWS, *Sharing objects with presigned URLs* (https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html); AWS, *Blocking public access to your Amazon S3 storage* (https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html); PostgreSQL 16, *Constraints on Ranges* (https://www.postgresql.org/docs/16/rangetypes.html#RANGETYPES-CONSTRAINT).

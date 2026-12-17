@@ -11,7 +11,7 @@ Biology teaching labs share a few expensive devices: centrifuges, PCR thermocycl
 | Student | Browse devices, read and acknowledge the active SOP, book and cancel slots |
 | Lab technician | Manage devices and opening hours, publish SOP versions, view the whole schedule, cancel bookings with a reason |
 
-The MVP covers the proposal's two workflows: **booking a slot** (overlaps rejected, SOP acknowledgement required) and **publishing and acknowledging versioned SOPs**. Third-party sign-in, notifications, payments and HTTPS are out of scope. All accounts, bookings and documents are synthetic.
+The MVP covers the proposal's two workflows: **booking a slot** (overlaps rejected, SOP acknowledgement required) and **publishing and acknowledging versioned SOPs**. Third-party sign-in, notifications, payments and HTTPS for the web app are out of scope (only the optional bonus MCP endpoint uses HTTPS). All accounts, bookings and documents are synthetic.
 
 ## 1.3 Requirements
 

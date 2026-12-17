@@ -2,14 +2,14 @@
 
 CSE363 Cloud Computing · Final deliverable for tasks 1.1–1.9 · Alamein International University, Faculty of Computer Science & Engineering
 
-Bundle 1 lead: **Wessam Elhaddad** (ID 23101877) · Date: 15 December 2026 (first issued 5 December)
+Bundle 1 lead: **Wessam Elhaddad** (ID 23101877) · Date: 17 December 2026 (first issued 5 December)
 
 | Part | Content | Tasks |
 |---|---|---|
 | 1 | Status, how to run, and oral-defense points | all |
 | 2 | Report section 1: Introduction | 1.8 |
 | 3 | Report section 2: Architecture | 1.2, 1.8 |
-| 4 | Report section 4: Research and trade-offs (decision records D1, D3 and D4, compiled) | 1.9 |
+| 4 | Report section 4: Research and trade-offs (decision records D1–D4, compiled) | 1.9 |
 | 5 | Database schema (its diagram is Appendix A of the report) | 1.1 |
 | 6 | Integration contracts | 1.3 |
 | 7 | Integration reviews | 1.3 |
