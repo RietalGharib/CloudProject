@@ -166,9 +166,75 @@ bash scripts/integration_check.sh      # every line should be PASS
 
 **Redeploy after changes:** `bash scripts/deploy.sh --pull`.
 
+### 6. Quickstart: deploy Core + AI/MCP Bonus on a new AWS account
+
+To stand up the entire project (web app, PostgreSQL on EBS, S3 SOP storage, and the AI Assistant + MCP bonus) on a brand-new AWS or AWS Academy Learner Lab account:
+
+1. **Provision AWS resources (`us-east-1`):**
+   - **VPC & Security Group (`biolab-web-sg`):** Custom VPC with a public subnet + Internet Gateway. Inbound rules: TCP `80` (`0.0.0.0/0`), TCP `22` (`<your-ip>/32`), and TCP `443` (`0.0.0.0/0`, only needed if exposing external HTTPS MCP to Claude/Codex). Never open TCP `5432`, `8001`, or `8002`.
+   - **S3 bucket:** Create a globally unique private bucket (e.g. `biolab-sops-<unique-suffix>`) with all 4 **Block Public Access** flags enabled, **Versioning** enabled, and **SSE-S3 (`AES256`)** default encryption.
+   - **EC2 + EBS:** Launch one `t3.small` running **Amazon Linux 2023** in the public subnet with public IP enabled, IAM instance profile `LabRole` (or a least-privilege S3/EC2/SSM role), **IMDSv2 required with hop limit 2** (so containers can read the instance role), and an attached **10 GiB encrypted `gp3` EBS volume**.
+2. **Connect (SSH or SSM Session Manager) and mount EBS by UUID:**
+   ```bash
+   lsblk                                         # identify the 10 GiB volume, e.g. /dev/nvme1n1
+   sudo mkfs -t ext4 /dev/nvme1n1                # new empty volume only
+   sudo mkdir -p /mnt/biolab-data
+   UUID=$(sudo blkid -s UUID -o value /dev/nvme1n1)
+   echo "UUID=$UUID /mnt/biolab-data ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab
+   sudo mount -a && findmnt /mnt/biolab-data
+   ```
+3. **Clone the repository and install Docker + Compose:**
+   ```bash
+   sudo dnf install -y git
+   sudo git clone https://github.com/RietalGharib/CloudProject.git /opt/biolab-portal
+   sudo chown -R ec2-user: /opt/biolab-portal
+   bash /opt/biolab-portal/scripts/bootstrap_ec2.sh
+   # log out and back in (or run: newgrp docker) so docker runs without sudo
+   ```
+4. **Create `/opt/biolab-portal/.env` (never commit this file):**
+   ```bash
+   cd /opt/biolab-portal
+   cp .env.example .env
+   # Set strong values for POSTGRES_PASSWORD and SECRET_KEY, set S3_BUCKET=<your-bucket>,
+   # AWS_REGION=us-east-1, and keep ENABLE_DEV_LOGIN=0.
+   # For the in-app Gemini AI Assistant, also add:
+   #   AGENT_URL=http://agent:8002
+   #   GEMINI_API_KEY=<key from https://aistudio.google.com>
+   # For external HTTPS MCP (Claude / Codex), also add:
+   #   MCP_DOMAIN=<your-subdomain>.duckdns.org
+   #   COMPOSE_PROFILES=bonus
+   ```
+5. **Start the stack:**
+   - **Core only (`app` + `db`):**
+     ```bash
+     bash scripts/deploy.sh
+     ```
+   - **Core + in-app AI Assistant (`app` + `db` + `mcp` + `agent`, works directly over EC2 public IP, no domain needed):**
+     ```bash
+     docker compose --profile bonus up -d --build app db mcp agent
+     ```
+   - **Core + full Bonus with external HTTPS MCP (Claude / Codex):** install DuckDNS (`sudo scripts/duckdns/install.sh <subdomain>`), open TCP `443` in `biolab-web-sg`, set `MCP_DOMAIN` and `COMPOSE_PROFILES=bonus` in `.env`, then run:
+     ```bash
+     bash scripts/deploy.sh
+     ```
+6. **Load demo data (optional) and verify:**
+   ```bash
+   # Optional: seed synthetic equipment, SOP records, and demo users, then immediately rotate passwords
+   docker compose exec -T db psql -U biolab -d biolab < db/seed_dev.sql
+   docker compose exec app flask --app wsgi set-password student.omar@biolab.test
+   docker compose exec app flask --app wsgi set-password tech.salma@biolab.test
+
+   # Verify containers, health, AWS ops script, and full integration suite
+   docker compose ps
+   curl -i http://127.0.0.1/health
+   bash scripts/aws_ops.sh status
+   bash scripts/integration_check.sh
+   ```
+   Open `http://<ec2-public-ip>/` in your browser, sign in, confirm **Book equipment**, **My bookings**, **SOPs**, and **Assistant** (when the bonus profile is running).
+
 ## Testing
 
-**Automated tests** (75 tests: booking rules, concurrency, SOP gate, pages, login, health, API, CLI, config, and hygiene) need a PostgreSQL:
+**Automated tests** (129 tests: booking rules, concurrency, SOP gate, pages, login, health, S3 storage, API, CLI, config, hygiene, AWS CLI automation, and bonus MCP/agent contracts) need a PostgreSQL:
 
 ```bash
 docker run -d --name biolab-pg -e POSTGRES_USER=biolab -e POSTGRES_PASSWORD=biolab-local \
