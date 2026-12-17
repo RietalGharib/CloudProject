@@ -56,19 +56,76 @@ Each member adds a row when they finish a task (brief §3: member, task, date, c
 | Wessam Elhaddad (23101877) | 1.3 / 1.8 Integration update after Bundle 3 created the storage: inventory filled with the EBS volume, snapshot and S3 bucket; contracts updated to the real bucket name (F1-11); risks K1/K2 and findings F1-7/F1-8 updated; report §2.1 deployment status updated | 2026-12-16 | `docs/integration/integration-review.md`, `docs/integration/contracts.md`, `report/02-architecture.md` |
 | Rietal Kamal (23101565) | **Integration after merging PRs #5 and #2:** merged both into `main` (conflicts in `app/__init__.py` and `CONTRIBUTIONS.md` resolved, all rows kept); test sheet T6 row repaired and T4–T6 procedures combined (Ammar's exact commands + Eyad's measured results); SOP page restyled with the app's existing styles; retired equipment hidden from SOP upload and refused by the server; Flask upload limit (11 MB) with a clear 413 page; missing final newlines added | 2026-12-16 | `docs/testing/test-sheet.md`, `app/sops/routes.py`, `app/templates/sops/index.html`, `app/config.py`, `app/templates/error.html` |
 | Rietal Kamal (23101565) | **4.5 / 4.3 / T2 / T3 / T8 on EC2:** first real deployment on `biolab-ec2` through Session Manager (repo at `/opt/biolab-portal`, `.env` with secrets generated on the instance, `deploy.sh`); database confirmed on the EBS volume; T2, T3 (container recreation and EC2 stop/start), T8a/T8b passed; integration check 20/21 with the one fail a false positive, fixed in `integration_check.sh` | 2026-12-16 | `evidence/ec2-run-2026-12-16.md`, `evidence/T2/`, `evidence/T3/`, `evidence/T8/`, `evidence/integration/` |
+| Menna Allah Abd El Nasser (23101603) | 2.4 Final EC2 runtime verification after team application deployment: instance running, 3/3 status checks, public IPv4, instance configuration, VPC and security group configuration reviewed. Public application and database health verified | 2026-12-16 | `docs/deployment/ec2-configuration.md`, `docs/deployment/networking.md`, `evidence/T1/` |
+| Menna Allah Abd El Nasser (23101603) | 2.5 Final network connectivity verification: public HTTP allowed, authorized SSH allowed, unauthorized SSH blocked, and external PostgreSQL blocked after database deployment. All four TCP tests matched expected results. Mobile hotspot HTTP connectivity used as a positive control | 2026-12-16 | `docs/deployment/network-tests.md`, `docs/deployment/security-groups.md`, `evidence/T6/` |
+| Menna Allah Abd El Nasser (23101603) | 2.7 Final EC2 authentication verification: successful student and technician login, cross-role access denied, successful student logout, and unauthenticated access redirected to login. Login and health endpoints returned HTTP 200 | 2026-12-16 | `evidence/T1/`, `docs/deployment/network-tests.md`, `docs/testing/test-sheet.md` |
+| Menna Allah Abd El Nasser (23101603) | 2.9 Final T1 and T6 network evidence collection: 16 T1 screenshots and 4 T6 network screenshots prepared for repository publication. Final evidence privacy review and commit pending. Overall T6 completion also depends on Bundle 3 IAM evidence | 2026-12-16 | `evidence/T1/`, `evidence/T6/`, `docs/testing/test-sheet.md` |
+| Menna Allah Abd El Nasser (23101603) | Bundle 2 final documentation synchronization: updated EC2 configuration, networking, security groups, network tests, public IP procedure and T1/T6 test-sheet entries. Preserved historical results and attributed post-deployment stop/start and database recovery results to Bundle 4 | 2026-12-17 | `docs/deployment/ec2-configuration.md`, `docs/deployment/networking.md`, `docs/deployment/security-groups.md`, `docs/deployment/network-tests.md`, `docs/deployment/public-ip-procedure.md`, `docs/testing/test-sheet.md` |
 
-## Bundle 2 Remaining Validation
+## Bundle 2 Final Validation Status
 
-The following activities remain pending and are not recorded as completed contributions:
+Final EC2 runtime verification was completed on 2026-12-16 following successful team application deployment.
 
-- Task 2.4: Final EC2 application deployment and runtime integration validation.
-- Task 2.5: Public HTTP connectivity, application response and final PostgreSQL isolation tests.
-- Task 2.7: Final student and technician authentication and role-based access verification on EC2. Local verification completed successfully (6/6 manual scenarios and 20/20 automated tests passed on 2026-12-14).
-- Task 2.9: Final T1 and T6 test evidence.
+| Task | Final Status |
+|---|---|
+| 2.1 EC2 configuration and rationale | Complete |
+| 2.2 VPC and networking configuration | Complete |
+| 2.3 Security group configuration | Complete |
+| 2.4 EC2 bootstrap and runtime verification | Complete |
+| 2.5 Network connectivity verification | Complete - 4/4 final tests passed |
+| 2.6 Public IPv4 and stop/start verification | Complete |
+| 2.7 Local and EC2 authentication verification | Complete |
+| 2.8 Decision record D1 | Complete |
+| 2.9 Final T1 and T6 network evidence | Verification complete; evidence review and commit pending |
 
-Application deployment depends on verification of the required Bundle 3 storage configuration.
+### Final Verification Summary
+
+- EC2 instance running with 3/3 status checks passed.
+- Public application access successfully verified.
+- Login and health endpoints returned HTTP 200.
+- Application and database health successfully verified.
+- Authorized SSH TCP connectivity allowed.
+- Unauthorized SSH TCP connectivity blocked.
+- External PostgreSQL TCP connectivity blocked after database deployment.
+- Public HTTP TCP connectivity allowed from an independent mobile hotspot.
+- All four final network connectivity tests matched their expected results.
+- Student and technician authentication successfully verified.
+- Cross-role access restrictions successfully verified.
+- Student logout successfully verified.
+- Unauthenticated protected route access redirected to login.
+- Local authentication verification completed on 2026-12-14 with 6/6 manual scenarios and 20/20 automated tests passed.
+
+The SSH TCP connectivity tests establish port reachability and blocking behavior, not SSH authentication.
+
+The application deployment and post-deployment EC2 stop/start recovery were performed by Bundle 4 through team coordination.
+
+The corresponding team evidence confirms automatic EBS mounting, container recovery, database marker persistence and successful external health responses.
+
+Bundle 2 final verification was performed against the deployed environment.
+
+The team integration check recorded 21 passed, 0 failed and 0 skipped on 2026-12-16.
+
+The corresponding integration and deployment evidence is available in:
+
+- `evidence/ec2-run-2026-12-16.md`
+- `evidence/integration/check-20261216-1808.txt`
+
+The last recorded EC2 public IPv4 address was 50.19.46.28. This is a historical observation and must not be treated as a permanent endpoint.
+
+The EC2 instance was stopped and the Learner Lab session was ended following final verification.
+
+### Remaining Evidence Publication Activities
+
+- Complete the privacy review of the 16 T1 and 4 T6 network screenshots.
+- Commit the final evidence and updated Bundle 2 documentation.
+- Confirm the corresponding Bundle 3 IAM permission evidence before assigning an overall T6 Pass status.
+- Update formal test statuses according to the evidence commit requirements in `docs/testing/test-sheet.md`.
+- Submit the final Bundle 2 changes through a pull request.
+
+No additional core Bundle 2 infrastructure implementation is required based on the completed verification.
 
 The team GitHub repository was successfully cloned to Menna's local development computer on 2026-12-14.
+
 ## Bundle 3 Remaining Validation
 
 - Verify that the deployed application container obtains temporary AWS credentials through LabRole.

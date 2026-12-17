@@ -1,26 +1,20 @@
-
 # Network Connectivity Tests
 
 **Project:** BioLab Portal  
 **Course:** CSE363  
-**Task:** 2.5 - Network Testing  
-**Status:** Partially Executed - Application Validation Pending  
-**Last Updated:** 2026-12-14
+**Task:** 2.5 — Network Testing  
+**Owner:** Bundle 2 — Compute & Networking  
+**Status:** Final network verification completed  
+**Last Updated:** 2026-12-17  
+**Final Execution Date:** 2026-12-16
 
 ## 1. Objective
 
-Verify that the BioLab Portal is publicly accessible
-over HTTP while unauthorized SSH and external
-database connections are blocked.
+Verify that the deployed BioLab Portal is publicly accessible over HTTP while unauthorized SSH and external PostgreSQL connections are blocked.
 
-Additionally, verify that authorized SSH
-connectivity is permitted by the configured
-security group.
+Additionally, verify that authorized SSH connectivity is permitted by the configured security group.
 
-The final network tests must demonstrate
-that public application access is available
-without exposing administrative access
-or the PostgreSQL database.
+The tests provide practical evidence of network isolation and application reachability after deployment.
 
 ## 2. Test Environment
 
@@ -33,369 +27,303 @@ or the PostgreSQL database.
 | Security Group ID | sg-05371a44031c388e2 |
 | Region | us-east-1 |
 | Availability Zone | us-east-1a |
+| Instance Type | t3.small |
+| Operating System | Amazon Linux 2023 |
 | Initial Test Public IPv4 | 100.31.152.158 |
 | Public IPv4 After Controlled Stop/Start | 3.91.76.67 |
-| Testing Tool | Windows PowerShell |
+| Final Test Public IPv4 | 50.19.46.28 |
+| Private IPv4 | 10.0.1.59 |
+| Testing Tools | Windows PowerShell, curl.exe, Web Browser |
 | Preliminary Test Date | 2026-12-11 |
-| Inbound Rule Update Date | 2026-12-14 |
+| HTTP Rule Update Date | 2026-12-14 |
+| Final Test Date | 2026-12-16 |
 | Environment | AWS Academy Learner Lab |
 
-The recorded public IPv4 addresses represent
-historical instance addresses at the time
-of testing.
+All recorded public IPv4 addresses are historical addresses associated with their respective test sessions.
 
-The public IPv4 address is automatically
-assigned and may change after stop/start.
-
-The current public IPv4 address must be
-confirmed before executing further tests.
+The instance uses an automatically assigned public IPv4 address rather than an Elastic IP. The address must be confirmed before future testing.
 
 ## 3. Prerequisites
 
 | Prerequisite | Status |
 |---|---|
-| EC2 instance running during initial tests | Verified |
-| EC2 status checks during initial tests | 3/3 Passed |
-| Security group rules configured | Verified |
-| Updated public HTTP inbound rule | Verified on 2026-12-14 |
-| Restricted SSH inbound rule | Verified on 2026-12-14 |
-| No PostgreSQL inbound rule | Verified on 2026-12-14 |
-| Docker Engine installed | Verified |
-| Docker service active during initial tests | Verified |
-| Docker Compose installed | Verified |
-| Docker Compose application services running | Pending |
-| Historical public IPv4 recorded | Completed |
-| Authorized SSH test source available | Verified |
-| Unauthorized SSH test source available | Verified |
-| Team GitHub repository available locally | Completed |
-| EBS data volume mounted | Pending |
-| Application deployment | Pending |
+| EC2 instance running during final tests | Verified |
+| EC2 status checks | 3/3 Passed |
+| Custom VPC and subnets | Verified |
+| Public route through Internet Gateway | Verified |
+| Private route table without internet default route | Verified |
+| Public HTTP inbound rule | Verified |
+| Restricted SSH inbound rule | Verified |
+| No PostgreSQL inbound rule | Verified |
+| Docker Engine and Compose installed | Verified |
+| Application deployment | Verified |
+| Application-to-database connectivity | Verified through /health |
+| PostgreSQL host port isolation | Verified in team integration check |
+| EBS data volume mounted | Verified in team integration check |
+| Authorized and unauthorized test sources | Verified |
 
-The infrastructure prerequisites were
-initially verified on December 11, 2026.
+The final EC2 configuration and security group screenshots are stored under `evidence/T1/`.
 
-The updated inbound rules were verified
-on December 14, 2026.
+The container, database port mapping, and EBS mount checks are supported by the team integration run:
 
-The current EC2 instance state and public
-IPv4 must be checked before final testing.
-
-Application deployment remains pending.
+`evidence/integration/check-20261216-1808.txt`
 
 ## 4. Test Source Verification
 
-The public IPv4 address of each test
-source was checked using:
+The public IPv4 address of each external network was checked using:
 
 ```powershell
-Invoke-RestMethod -Uri "https://checkip.amazonaws.com"
+Invoke-RestMethod https://checkip.amazonaws.com
 ```
 
-Two external network sources were used:
+Two external network sources were used.
 
-| Source | Network | SSH Authorization | Current HTTP Policy |
+| Source | Network | SSH Authorization | HTTP Policy |
 |---|---|---|---|
 | Source A | Original Wi-Fi | Authorized | Allowed |
 | Source B | Mobile Data Hotspot | Unauthorized | Allowed |
 
-During the preliminary tests, Source A
-matched the /32 IPv4 address configured
-in the security group.
+Source A matched the authorized IPv4 /32 configured in the SSH inbound rule.
 
-Source B used a different public IPv4
-address that was not authorized for SSH.
+Source B used a different public IPv4 address that was not authorized for SSH.
 
-Personal public IP addresses are omitted
-from this document for privacy.
+Personal public IP addresses are omitted for privacy.
 
-No security group rules were modified
-during the preliminary connectivity tests
-on December 11, 2026.
+No security group rules were modified during the final connectivity tests.
 
-On December 14, 2026, the HTTP inbound
-rule was updated to allow connections
-from all IPv4 addresses.
+## 5. Historical Verification
 
-The SSH source restriction remained
-unchanged.
+### 5.1 Preliminary Tests — 2026-12-11
 
-Source authorization must be checked
-again before the final SSH tests because
-public client IP addresses may change.
+| Test | Actual Result | Status |
+|---|---|---|
+| Authorized SSH | TCP connection succeeded | PASS |
+| Unauthorized SSH | TCP connection failed | PASS |
+| External PostgreSQL | TCP connection failed before database deployment | Preliminary Pass |
+| Authorized SSH after EC2 stop/start | TCP connection succeeded | PASS |
 
-## 5. Test Cases
+The preliminary PostgreSQL result was not considered sufficient to demonstrate isolation while the database was running.
+
+A controlled EC2 stop/start changed the public IPv4 address from `100.31.152.158` to `3.91.76.67`.
+
+The instance identity and private IPv4 remained unchanged.
+
+### 5.2 Security Group Update — 2026-12-14
+
+The HTTP inbound source was changed from an authorized IPv4 /32 to `0.0.0.0/0` to align with the team integration contract.
+
+The SSH source restriction remained unchanged.
+
+No PostgreSQL inbound rule was added.
+
+No new runtime connectivity tests were performed as part of this configuration update.
+
+## 6. Final Test Cases — 2026-12-16
 
 ### NET-01: Allowed Public HTTP Access
 
-**Source:** External client connected
-to an internet-accessible network.
+**Source:** External Wi-Fi and unauthorized SSH source (Mobile Data Hotspot).
 
-The final HTTP test should also be
-performed from Source B or another
-network that is not authorized for SSH.
+**Destination:** 50.19.46.28, TCP port 80.
 
-This demonstrates that public HTTP
-access does not require an authorized
-administrator source IP.
-
-**Command:**
+**Commands:**
 
 ```powershell
-Test-NetConnection -ComputerName PUBLIC_IP -Port 80
+Test-NetConnection -ComputerName 50.19.46.28 -Port 80
 ```
 
-Replace PUBLIC_IP with the current
-EC2 public IPv4 address.
+```powershell
+curl.exe -s -o NUL -w "HTTP Status: %{http_code}\n" http://50.19.46.28/login
+```
+
+```powershell
+curl.exe -sS -w "\nHTTP Status: %{http_code}\n" http://50.19.46.28/health
+```
 
 **Expected Result:**
 
-TcpTestSucceeded: True
+- Public HTTP TCP connectivity succeeds.
+- The application login page is accessible.
+- The login endpoint returns HTTP 200.
+- The health endpoint returns HTTP 200 with healthy application and database status.
 
-**Additional HTTP verification:**
-
-```powershell
-curl.exe -i http://PUBLIC_IP/
-```
-
-Expected: A valid application HTTP response,
-such as a successful response or an expected
-redirect to the login page.
-
-**Health endpoint verification:**
-
-```powershell
-curl.exe -i http://PUBLIC_IP/health
-```
-
-Expected: HTTP 200 with a healthy
-application and database response,
-according to the integration contract.
-
-**Browser verification:**
+**Actual Result:**
 
 ```text
-http://PUBLIC_IP/
+RemotePort       : 80
+TcpTestSucceeded : True
 ```
 
-Expected: The BioLab Portal is accessible
-through an external web browser.
+Login endpoint:
 
-**Actual Result:** Pending
+```text
+HTTP Status: 200
+```
 
-**Status:** Not Run
+Health endpoint:
 
-**Evidence:** Pending
+```json
+{"database":"ok","status":"ok"}
+```
 
-**Reason:**
+```text
+HTTP Status: 200
+```
 
-The public HTTP inbound rule has been
-successfully configured and verified.
+Browser access to the application succeeded.
 
-However, the Flask application has not
-yet been deployed using Docker Compose.
+**Status:** PASS
 
-Security group configuration alone does
-not demonstrate application availability.
+**Evidence:**
 
-This test will be executed after the
-application becomes available.
+- `evidence/T6/T6-04-http-public-source-allowed.png`
+- `evidence/T1/T1-08-ec2-public-web-access.png`
+- `evidence/T1/T1-09-login-http-200.png`
+- `evidence/T1/T1-10-ec2-health-check.png`
 
-Only synthetic data and dedicated demo
-accounts should be used over HTTP.
+**Conclusion:**
+
+The application was reachable from outside AWS. TCP port 80 was also reachable from a network that was not authorized for SSH.
+
+The HTTP endpoint checks and the hotspot TCP connectivity check provide complementary evidence.
+
+Only synthetic data and dedicated demo accounts were used for application testing over HTTP.
 
 ### NET-02: Blocked Unauthorized SSH
 
-**Source:** Mobile Data Hotspot with
-an unauthorized public IPv4 address.
+**Source:** Mobile Data Hotspot with an unauthorized public IPv4 address.
 
-**Execution Date:** 2026-12-11
+**Destination:** 50.19.46.28, TCP port 22.
 
 **Command:**
 
 ```powershell
-Test-NetConnection -ComputerName 100.31.152.158 -Port 22
+Test-NetConnection -ComputerName 50.19.46.28 -Port 22
 ```
 
 **Expected Result:**
 
-TcpTestSucceeded: False
+```text
+TcpTestSucceeded : False
+```
 
 **Actual Result:**
 
 ```text
 WARNING: TCP connect failed
-WARNING: Ping failed with status: TimedOut
-
-RemotePort      : 22
-PingSucceeded   : False
-TcpTestSucceeded: False
+RemotePort       : 22
+PingSucceeded    : False
+TcpTestSucceeded : False
 ```
 
 **Status:** PASS
 
 **Evidence:**
 
-ssh-unauthorized-blocked.png
+`evidence/T6/T6-03-ssh-unauthorized-source-blocked.png`
 
 **Conclusion:**
 
-The TCP connection to SSH port 22
-failed from the unauthorized network.
+The TCP connection failed from the unauthorized network.
 
-The result matches the expected
-security group behavior.
+The successful HTTP connection from the same network and the successful SSH connection from the authorized network provide comparative evidence consistent with the configured source restrictions.
 
-The successful authorized SSH test
-provides a comparison showing that
-port 22 was reachable from the
-authorized network.
+A failed TCP connection alone does not conclusively identify the security group as the cause.
 
-A failed TCP connection alone does
-not conclusively identify the security
-group as the cause of the failure.
+### NET-03: Blocked External PostgreSQL Access
 
-The comparative results are consistent
-with the configured source restrictions.
+**Source:** Original Wi-Fi network.
 
-The SSH inbound rule remained restricted
-after the HTTP configuration update
-on December 14, 2026.
-
-This test should be repeated against
-the final deployed environment.
-
-### NET-03: Blocked Database Access
-
-**Source:** External client connected
-to the original Wi-Fi network.
-
-**Execution Date:** 2026-12-11
+**Destination:** 50.19.46.28, TCP port 5432.
 
 **Command:**
 
 ```powershell
-Test-NetConnection -ComputerName 100.31.152.158 -Port 5432
+Test-NetConnection -ComputerName 50.19.46.28 -Port 5432
 ```
 
 **Expected Result:**
 
-TcpTestSucceeded: False
+```text
+TcpTestSucceeded : False
+```
 
 **Actual Result:**
 
 ```text
-RemotePort      : 5432
-TcpTestSucceeded: False
+WARNING: TCP connect failed
+RemotePort       : 5432
+PingSucceeded    : False
+TcpTestSucceeded : False
 ```
 
-**Status:** Preliminary Pass
+**Status:** PASS
 
 **Evidence:**
 
-postgresql-external-blocked.png
-
-The screenshot was captured and
-included in the Bundle 2 evidence PDF.
+- `evidence/T6/T6-01-postgresql-external-blocked.png`
+- `evidence/T1/T1-10-ec2-health-check.png`
+- `evidence/integration/check-20261216-1808.txt`
 
 **Conclusion:**
 
-External TCP connectivity to
-PostgreSQL port 5432 failed.
+External PostgreSQL connectivity failed after application and database deployment.
 
-The configured security group does
-not contain an inbound rule for
-port 5432.
+The successful health endpoint response confirmed application-to-database connectivity.
 
-However, PostgreSQL had not yet
-been deployed at the time of testing.
+The team integration check separately confirmed that PostgreSQL was running internally, no database host port was published, and no inbound security group rule permitted port 5432.
 
-Therefore, this result alone does
-not demonstrate database isolation
-while PostgreSQL is running.
-
-The test must be repeated after
-application and database deployment.
-
-Final validation must also confirm:
-
-- PostgreSQL is running internally.
-- The application can communicate with
-  PostgreSQL through the Docker network.
-- PostgreSQL port 5432 is not published
-  to the EC2 host.
-- External TCP connectivity to port 5432
-  remains blocked.
-
-No inbound PostgreSQL rule was added
-during the December 14 security
-group update.
+Together, these results support database isolation from external clients.
 
 ### NET-04: Allowed Authorized SSH
 
-**Source:** Original Wi-Fi network
-with an authorized public IPv4 address.
+**Source:** Original Wi-Fi network with an authorized public IPv4 address.
 
-**Execution Date:** 2026-12-11
+**Destination:** 50.19.46.28, TCP port 22.
 
 **Command:**
 
 ```powershell
-Test-NetConnection -ComputerName 100.31.152.158 -Port 22
+Test-NetConnection -ComputerName 50.19.46.28 -Port 22
 ```
 
 **Expected Result:**
 
-TcpTestSucceeded: True
+```text
+TcpTestSucceeded : True
+```
 
 **Actual Result:**
 
 ```text
-RemotePort      : 22
-InterfaceAlias  : Wi-Fi
-TcpTestSucceeded: True
+RemotePort       : 22
+InterfaceAlias   : Wi-Fi
+TcpTestSucceeded : True
 ```
 
 **Status:** PASS
 
 **Evidence:**
 
-ssh-authorized-allowed.png
+`evidence/T6/T6-02-ssh-authorized-source-allowed.png`
 
 **Conclusion:**
 
-The EC2 instance accepted a TCP
-connection on SSH port 22 from
-the authorized network.
+SSH TCP connectivity was permitted from the authorized network.
 
-This confirms SSH port reachability.
+This test confirms port reachability, not successful SSH authentication or login.
 
-It does not demonstrate successful
-SSH authentication or login.
-
-This test also provides a positive
-control for NET-02.
-
-The SSH source restriction remained
-unchanged during the HTTP rule update
-on December 14, 2026.
-
-The authorized source IPv4 must be
-confirmed before repeating this test.
+It also provides a positive control for NET-02.
 
 ### NET-05: Authorized SSH After EC2 Stop/Start
 
+**Execution Date:** 2026-12-11.
+
 **Source:** Original authorized Wi-Fi network.
 
-**Execution Date:** 2026-12-11
+The EC2 instance was stopped and restarted during the preliminary verification.
 
-A controlled EC2 stop/start operation
-was successfully performed.
-
-The public IPv4 address changed from
-100.31.152.158 to 3.91.76.67.
-
-The private IPv4 address and instance
-identity remained unchanged.
+The public IPv4 address changed from `100.31.152.158` to `3.91.76.67`.
 
 **Command:**
 
@@ -405,165 +333,73 @@ Test-NetConnection -ComputerName 3.91.76.67 -Port 22
 
 **Expected Result:**
 
-TcpTestSucceeded: True
+```text
+TcpTestSucceeded : True
+```
 
 **Actual Result:**
 
 ```text
-RemotePort      : 22
-InterfaceAlias  : Wi-Fi
-TcpTestSucceeded: True
+RemotePort       : 22
+InterfaceAlias   : Wi-Fi
+TcpTestSucceeded : True
 ```
 
-**Status:** PASS
+**Status:** PASS — Historical supporting test.
 
-**Evidence:**
+**Historical Evidence:** `ssh-after-restart.png` (previous Bundle 2 evidence collection).
 
-ssh-after-restart.png
+**Reference:** `docs/deployment/public-ip-procedure.md`
 
 **Conclusion:**
 
-Authorized SSH TCP connectivity
-remained available after the controlled
-EC2 stop/start operation.
+Authorized SSH TCP connectivity remained available after the controlled stop/start operation using the newly assigned public IPv4 address.
 
-The new public IPv4 address was
-successfully used for connectivity testing.
+This test does not independently verify SSH authentication or application recovery.
 
-This confirms that authorized SSH
-port reachability was retained after
-the instance restart procedure.
+## 7. Results Summary
 
-This test does not verify SSH
-authentication or application recovery.
-
-Detailed stop/start results are
-documented in:
-
-docs/deployment/public-ip-procedure.md
-
-## 6. Results Summary
-
-| Test ID | Description | Port | Expected | Actual | Status |
-|---|---|---|---|---|---|
-| NET-01 | Public HTTP | 80 | Allowed | Pending | Not Run |
-| NET-02 | Unauthorized SSH | 22 | Blocked | Blocked | PASS |
-| NET-03 | External PostgreSQL | 5432 | Blocked | Blocked | Preliminary Pass |
-| NET-04 | Authorized SSH | 22 | Allowed | Allowed | PASS |
-| NET-05 | Authorized SSH After Stop/Start | 22 | Allowed | Allowed | PASS |
+| Test ID | Description | Port | Expected | Actual | Status | Date |
+|---|---|---|---|---|---|---|
+| NET-01 | Public HTTP | 80 | Allowed | Allowed | PASS | 2026-12-16 |
+| NET-02 | Unauthorized SSH | 22 | Blocked | Blocked | PASS | 2026-12-16 |
+| NET-03 | External PostgreSQL | 5432 | Blocked | Blocked | PASS | 2026-12-16 |
+| NET-04 | Authorized SSH | 22 | Allowed | Allowed | PASS | 2026-12-16 |
+| NET-05 | Authorized SSH after stop/start | 22 | Allowed | Allowed | PASS | 2026-12-11 |
 
 ### Execution Summary
 
 | Metric | Count |
 |---|---|
-| Total Test Cases | 5 |
-| Executed Tests | 4 |
-| Passed Tests | 3 |
-| Preliminary Passes | 1 |
-| Failed Tests | 0 |
-| Not Executed | 1 |
+| Final runtime network test cases | 4 |
+| Final runtime tests passed | 4 |
+| Final runtime tests failed | 0 |
+| Historical supporting tests | 1 |
+| Historical supporting tests passed | 1 |
 
-The execution summary includes NET-05
-as an additional supporting test
-for the controlled EC2 stop/start
-procedure.
+The required one allowed and two blocked network paths were successfully verified.
 
-All executed tests were performed
-on December 11, 2026.
-
-No new runtime connectivity tests
-were executed as part of the
-December 14 HTTP rule update.
-
-The final application-level network
-validation remains incomplete.
-
-## 7. Validation Controls
-
-| Validation Control | Status |
-|---|---|
-| EC2 instance running during initial tests | Verified |
-| EC2 status checks passed during initial tests | Verified |
-| Initial security group rules reviewed | Verified |
-| Authorized source public IP checked | Verified |
-| Unauthorized source public IP checked | Verified |
-| Authorized SSH TCP connectivity | Verified |
-| Unauthorized SSH TCP connectivity blocked | Verified |
-| Security group rules unchanged during initial tests | Verified |
-| Authorized SSH after controlled stop/start | Verified |
-| Updated public HTTP rule | Verified on 2026-12-14 |
-| Restricted SSH rule retained | Verified on 2026-12-14 |
-| No PostgreSQL inbound rule | Verified on 2026-12-14 |
-| Current EC2 public IPv4 | Pending Reverification |
-| PostgreSQL running internally | Pending |
-| PostgreSQL port not published by Docker | Pending |
-| Flask application running | Pending |
-| Public HTTP TCP connectivity | Pending |
-| HTTP application response | Pending |
-| Health endpoint response | Pending |
-
-A failed TCP connection alone does not
-prove that the security group caused
-the failure.
-
-The authorized and unauthorized SSH
-tests provide comparative evidence
-consistent with the configured
-source-based access restrictions.
-
-The PostgreSQL test remains preliminary
-until the database is running internally
-and its Docker port configuration
-has been verified.
-
-The updated public HTTP rule confirms
-the intended network access policy
-but does not demonstrate actual
-application availability.
+Authorized SSH was additionally tested as a positive control.
 
 ## 8. Security Group Verification
 
-The security group configuration was
-initially verified on December 11, 2026.
-
-The HTTP inbound rule was subsequently
-updated and verified on December 14, 2026.
-
-### Initial Inbound Rules - 2026-12-11
+### Initial Inbound Rules — 2026-12-11
 
 | Type | Protocol | Port | Source |
 |---|---|---|---|
 | HTTP | TCP | 80 | Authorized IPv4 /32 |
 | SSH | TCP | 22 | Authorized IPv4 /32 |
 
-These rules were active during the
-preliminary network connectivity tests.
+### Final Inbound Rules
 
-### Updated Inbound Rules - 2026-12-14
+Updated on 2026-12-14 and reviewed on 2026-12-16.
 
 | Type | Protocol | Port | Source |
 |---|---|---|---|
 | HTTP | TCP | 80 | 0.0.0.0/0 |
 | SSH | TCP | 22 | Authorized administrator IPv4 /32 |
 
-The HTTP source was updated to
-allow connections from all IPv4
-addresses.
-
-The SSH source restriction was retained.
-
-The active security group contains
-exactly two inbound rules.
-
-No inbound rule permits external
-PostgreSQL access on port 5432.
-
-The updated inbound rules were
-successfully saved and verified
-in the AWS Management Console.
-
-The updated configuration aligns
-with the team integration contract.
+No inbound rule permits external PostgreSQL access on port 5432.
 
 ### Outbound Rules
 
@@ -571,259 +407,107 @@ with the team integration contract.
 |---|---|---|---|
 | All traffic | All | All | 0.0.0.0/0 |
 
-The outbound configuration was
-verified on December 11, 2026.
+The final configuration aligns with the team integration contract.
 
-No outbound rule changes were made
-as part of the December 14 update.
+**Evidence:**
 
-### Security Group Change Summary
+- `evidence/T1/T1-03-security-group-inbound.png`
+- `evidence/T1/T1-04-security-group-outbound.png`
 
-| Date | Change | Verification |
-|---|---|---|
-| 2026-12-11 | Initial restricted HTTP and SSH rules | Verified |
-| 2026-12-14 | HTTP source changed to 0.0.0.0/0 | Verified |
-| 2026-12-14 | SSH source restriction retained | Verified |
-| 2026-12-14 | No PostgreSQL inbound rule | Verified |
+## 9. Final Evidence Collection
 
-The previous HTTP source discrepancy
-with the integration contract has
-been resolved.
+| Evidence File | Description |
+|---|---|
+| `evidence/T1/T1-01-ec2-running-status.png` | EC2 running and status checks |
+| `evidence/T1/T1-02-ec2-instance-configuration.png` | Instance configuration |
+| `evidence/T1/T1-03-security-group-inbound.png` | Inbound rules |
+| `evidence/T1/T1-04-security-group-outbound.png` | Outbound rules |
+| `evidence/T1/T1-05-vpc-resource-map.png` | VPC resource map |
+| `evidence/T1/T1-06-public-route-table.png` | Public routing |
+| `evidence/T1/T1-07-private-route-table.png` | Private routing |
+| `evidence/T1/T1-08-ec2-public-web-access.png` | Browser accessibility |
+| `evidence/T1/T1-09-login-http-200.png` | Login HTTP response |
+| `evidence/T1/T1-10-ec2-health-check.png` | Application and database health |
+| `evidence/T6/T6-01-postgresql-external-blocked.png` | External database connection blocked |
+| `evidence/T6/T6-02-ssh-authorized-source-allowed.png` | Authorized SSH connection allowed |
+| `evidence/T6/T6-03-ssh-unauthorized-source-blocked.png` | Unauthorized SSH connection blocked |
+| `evidence/T6/T6-04-http-public-source-allowed.png` | Public HTTP TCP connectivity |
+| `evidence/integration/check-20261216-1808.txt` | Team integration verification |
 
-Final runtime testing remains pending.
+Personal public IP addresses and AWS account identifiers are redacted from the prepared screenshots.
 
-## 9. Evidence Collection
+No credentials, passwords, private keys, or session tokens should be committed.
 
-| Evidence File | Description | Status |
-|---|---|---|
-| ssh-authorized-allowed.png | Authorized SSH TCP connection | Captured |
-| ssh-unauthorized-blocked.png | Unauthorized SSH TCP connection failure | Captured |
-| postgresql-external-blocked.png | Preliminary PostgreSQL connectivity test | Captured |
-| ssh-after-restart.png | Authorized SSH after EC2 stop/start | Captured |
-| security-group-inbound.png | Initial restricted inbound rules | Captured |
-| security-group-inbound-updated.png | Updated public HTTP and restricted SSH rules | Captured |
-| security-group-outbound.png | Outbound IPv4 configuration | Captured |
-| http-public-allowed.png | Public HTTP connectivity | Pending |
-| http-application-response.png | Actual application HTTP response | Pending |
-| http-health-response.png | Application health endpoint response | Pending |
-| postgresql-external-blocked-final.png | External PostgreSQL test after deployment | Pending |
-| docker-network-isolation.png | Internal database networking and port isolation | Pending |
+## 10. Validation Controls and Limitations
 
-The updated inbound configuration
-screenshot was captured on
-December 14, 2026.
-
-The preliminary PostgreSQL screenshot
-is included in the existing Bundle 2
-evidence PDF.
-
-The new security group screenshot
-must be added to the updated
-Bundle 2 evidence PDF.
-
-Evidence filenames, file extensions,
-and storage locations must be confirmed
-before final submission.
-
-For each test, record:
-
-- Test ID.
-- Execution date and time, if available.
-- Source authorization status.
-- Destination public IPv4 and port.
-- Executed command.
-- Expected result.
-- Actual result.
-- Test status.
-- Screenshot reference.
-
-Account identifiers, personal IP addresses,
-and personal information should be
-redacted before publishing evidence.
-
-No credentials, passwords, private keys,
-or session tokens should be included
-in the evidence.
-
-## 10. Pending Post-Deployment Tests
-
-After the application and database
-containers are deployed:
-
-1. Confirm the current EC2 instance
-   state and status checks.
-
-2. Record the current EC2 public IPv4.
-
-3. Confirm that Docker Compose
-   application services are running.
-
-4. Confirm PostgreSQL is available
-   through the internal Docker network.
-
-5. Confirm PostgreSQL port 5432
-   is not published to the EC2 host.
-
-6. Verify the current authorized
-   administrator public IPv4.
-
-7. Execute NET-01 for public HTTP
-   access from an external network.
-
-8. Verify HTTP access from a network
-   that is not authorized for SSH.
-
-9. Verify the application HTTP response
-   and browser accessibility.
-
-10. Verify the application health
-    endpoint.
-
-11. Repeat NET-02 from an unauthorized
-    external network.
-
-12. Repeat NET-03 while PostgreSQL
-    is running.
-
-13. Repeat NET-04 from the authorized
-    administrator network.
-
-14. Capture the remaining screenshots.
-
-15. Update the test results and
-    project test sheet.
-
-16. Complete the required T1 and T6
-    evidence.
-
-17. Update the final Bundle 2
-    documentation and evidence PDF.
-
-The final network tests must be
-performed against the deployed
-application environment.
+- The authorized and unauthorized source addresses were checked before the corresponding SSH tests.
+- No security group rules were modified during final connectivity testing.
+- TCP connectivity tests verify port reachability, not successful protocol authentication.
+- Failed TCP connectivity alone does not establish the exact cause of a connection failure.
+- Application health and team integration evidence support the database isolation result.
+- Public IPv4 addresses may change after EC2 stop/start.
+- HTTP traffic is not encrypted. Only dedicated demo accounts and synthetic data were used.
+- The final tests represent the observed deployment state on 2026-12-16.
 
 ## 11. Integration References
 
-- docs/integration/contracts.md
-- docs/integration/integration-review.md
-- docs/deployment/security-groups.md
-- docs/deployment/networking.md
-- docs/deployment/ec2-configuration.md
-- docs/deployment/public-ip-procedure.md
-- compose.yaml
-- scripts/integration_check.sh
+- `docs/integration/contracts.md`
+- `docs/integration/integration-review.md`
+- `docs/deployment/security-groups.md`
+- `docs/deployment/networking.md`
+- `docs/deployment/ec2-configuration.md`
+- `docs/deployment/public-ip-procedure.md`
+- `docs/storage/iam-permission-matrix.md`
+- `docs/testing/test-sheet.md`
+- `compose.yaml`
+- `scripts/integration_check.sh`
 
-The updated network access policy
-matches the integration contract:
+## 12. Project Test Sheet Mapping
 
-- HTTP: TCP 80 from 0.0.0.0/0.
-- SSH: TCP 22 from an authorized
-  administrator IPv4 /32.
-- PostgreSQL: No external inbound rule.
-- Outbound: All IPv4 traffic permitted.
+### T1 — Application Accessibility
 
-The previous HTTP source discrepancy
-was resolved on December 14, 2026.
+The following requirements were verified:
 
-## 12. Project Test Sheet
+- Public HTTP access.
+- Login endpoint returning HTTP 200.
+- Health endpoint returning HTTP 200.
+- Successful student and technician authentication.
+- Role-restricted page access.
+- Logout and unauthenticated access protection.
 
-Relevant network test results and
-screenshots will be included in the
-T1 and T6 evidence required by Task 2.9.
+Evidence is stored under `evidence/T1/`.
 
-### T1 - Application Accessibility Evidence
+**Execution Status:** PASS — Final evidence commit required.
 
-The planned evidence includes:
+### T6 — Network Isolation and IAM
 
-- Successful public HTTP connectivity.
-- Successful application HTTP response.
-- Browser access to the BioLab Portal.
-- Relevant application health evidence.
-
-**Status:** Pending Application Deployment
-
-### T6 - Network Security Evidence
-
-The planned evidence includes:
+The Bundle 2 network verification requirements were successfully executed:
 
 - Allowed public HTTP access.
 - Blocked unauthorized SSH connectivity.
 - Blocked external PostgreSQL connectivity.
 - Supporting authorized SSH connectivity.
-- Verified security group configuration.
-- Verified database port isolation.
+- Security group configuration verification.
+- Database port isolation supported by team integration evidence.
 
-**Status:** Partially Complete
+Evidence is stored under `evidence/T6/`, with supporting references under `evidence/T1/` and `evidence/integration/`.
 
-The existing preliminary network
-test results provide supporting
-evidence for T6.
+**Bundle 2 Network Execution Status:** PASS — Final evidence commit required.
 
-Final test sheet entries will be
-completed according to the project
-test definitions after the remaining
-runtime tests are executed.
+IAM allowed and denied operation checks belong to Bundle 3 and are documented separately.
+
+The overall T6 result requires both network and IAM evidence. Network verification alone does not establish full T6 completion.
 
 ## 13. Current Status
 
-Network connectivity testing has
-been partially completed.
+The final network connectivity tests were successfully executed on December 16, 2026, against the deployed BioLab Portal application.
 
-Authorized SSH TCP connectivity
-was successfully verified.
+Public HTTP access and application health were verified.
 
-Unauthorized SSH TCP connectivity
-failed as expected.
+Authorized SSH connectivity succeeded, unauthorized SSH connectivity failed, and external PostgreSQL connectivity failed as expected.
 
-External PostgreSQL connectivity
-failed as expected in a preliminary
-test.
+Task 2.5 runtime verification is complete.
 
-Authorized SSH TCP connectivity
-was also successfully verified
-after the controlled EC2 stop/start
-operation.
+The Bundle 2 execution requirements for T1 and the networking portion of T6 have been satisfied.
 
-On December 14, 2026, the HTTP
-inbound rule was updated to allow
-public IPv4 access from 0.0.0.0/0.
-
-SSH access remains restricted to
-an authorized administrator IPv4 /32.
-
-No inbound PostgreSQL rule is configured.
-
-The updated inbound rules were
-successfully saved and verified
-in the AWS Management Console.
-
-The security group configuration
-now aligns with the integration
-contract.
-
-The team GitHub repository is
-available and was successfully
-cloned to the local development
-computer.
-
-The repository has not yet been
-deployed to the EC2 instance.
-
-Application deployment remains
-dependent on the completion of
-the required Bundle 3 storage
-configuration.
-
-Final HTTP connectivity validation,
-application health verification,
-and PostgreSQL isolation testing
-remain pending.
-
-Task 2.5 remains partially complete
-until the remaining runtime tests
-are executed and documented.
-
-Task 2.9 remains partially complete
-until the final T1 and T6 evidence
-is available.
+Formal test-sheet completion remains subject to committing the final evidence and reviewing the shared IAM requirements for T6.

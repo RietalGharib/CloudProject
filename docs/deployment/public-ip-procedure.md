@@ -4,25 +4,21 @@
 **Project:** BioLab Portal  
 **Course:** CSE363  
 **Task:** 2.6 - Public IP After Restart  
-**Status:** Infrastructure Validation Completed - Application Validation Pending  
-**Test Date:** 2026-12-11  
-**Last Updated:** 2026-12-14
+**Status:** Infrastructure and Application Recovery Verified - Final Evidence Commit Pending  
+**Initial Test Date:** 2026-12-11  
+**Post-Deployment Stop/Start Date:** 2026-12-16  
+**Final Runtime Verification Date:** 2026-12-16  
+**Last Updated:** 2026-12-17
 
 ## 1. Objective
 
-Document the EC2 public IPv4 behavior
-after reboot and stop/start operations,
-verify infrastructure persistence,
-and maintain access to the application.
+Document the EC2 public IPv4 behavior after reboot and stop/start operations, verify infrastructure persistence, and maintain access to the application.
 
-Verify that authorized administrative
-connectivity remains available after
-public IPv4 reassignment.
+Verify that authorized administrative connectivity remains available after public IPv4 reassignment.
 
-After application deployment, verify
-that public HTTP access and application
-availability are restored following
-a controlled stop/start operation.
+Verify that public HTTP access, application availability, and database connectivity are restored following a controlled post-deployment stop/start operation.
+
+Preserve historical public IPv4 observations and provide a repeatable procedure for future demonstration sessions.
 
 ## 2. Instance Details
 
@@ -35,8 +31,8 @@ a controlled stop/start operation.
 | Public Subnet | biolab-public-a |
 | Private IPv4 | 10.0.1.59 |
 | Public IPv4 Assignment | Automatic |
-| Last Recorded Public IPv4 | 3.91.76.67 |
-| Public IPv4 Observation Date | 2026-12-11 |
+| Last Recorded Public IPv4 | 50.19.46.28 |
+| Public IPv4 Observation Date | 2026-12-16 |
 | Elastic IP | None |
 | Security Group | biolab-web-sg |
 | Application Port | 80 |
@@ -46,53 +42,39 @@ a controlled stop/start operation.
 | SSH Username | ec2-user |
 | Administration Method | AWS SSM Session Manager |
 
-The recorded public IPv4 address
-may change during future stop/start
-operations.
+The recorded public IPv4 address represents the final Bundle 2 verification session on December 16, 2026.
 
-The recorded address represents
-a historical observation and must
-not be assumed to be the current
-instance address.
+The recorded address is a historical observation and must not be assumed to remain valid after the instance is stopped and restarted.
 
-The current instance state and
-public IPv4 must be verified before
-connecting or performing new tests.
+The current instance state and public IPv4 must be verified before connecting or performing new tests.
 
-The HTTP inbound rule was updated
-and verified on December 14, 2026.
+The HTTP inbound rule was updated on December 14, 2026 and reverified on December 16, 2026.
 
 ## 3. Public IP Behavior
 
-An automatically assigned public IPv4
-address normally remains unchanged
-during an EC2 reboot.
+An automatically assigned public IPv4 address normally remains unchanged during an EC2 reboot.
 
-Stopping and starting the instance
-releases the automatically assigned
-public IPv4 address and typically
-assigns a new one.
+Stopping and starting the instance releases the automatically assigned public IPv4 address and typically assigns a new one.
 
-Two public IPv4 address changes
-were observed:
+Public IPv4 address changes were observed:
 
-- After the AWS Academy Learner Lab
-  session expired and was restarted.
-- After a deliberate EC2 stop/start
-  operation.
+- After the AWS Academy Learner Lab session expired and was restarted on December 11, 2026.
+- After a controlled EC2 stop/start operation on December 11, 2026.
+- After a post-deployment EC2 stop/start operation performed by Bundle 4 on December 16, 2026.
 
-The private IPv4 address remained
-unchanged during the controlled
-stop/start test.
+The private IPv4 address remained unchanged during the documented controlled stop/start operations.
 
-A separate EC2 reboot test was
-not performed.
+A separate EC2 reboot test was not performed.
 
-The controlled stop/start operation
-provides measured evidence of dynamic
-public IPv4 reassignment.
+The controlled stop/start operations provide measured evidence of dynamic public IPv4 reassignment.
+
+Additional public IPv4 addresses were recorded during application deployment and final runtime verification.
+
+Not every address transition was independently monitored as a controlled stop/start operation.
 
 ## 4. Verification Procedure
+
+The following procedure should be used for future approved stop/start operations.
 
 ### Before Restart
 
@@ -102,14 +84,16 @@ public IPv4 reassignment.
 4. Confirm the instance is running.
 5. Record the current public IPv4 address.
 6. Record the private IPv4 address.
-7. Record the date and time.
-8. Capture the instance details.
-9. Verify the authorized SSH source IPv4.
-10. Verify authorized SSH connectivity.
-11. Verify public HTTP access if the
-    application is deployed.
-12. Verify application and database
-    health if deployed.
+7. Record the instance ID.
+8. Record the date and time.
+9. Capture the instance details.
+10. Verify the authorized SSH source IPv4.
+11. Verify authorized SSH TCP connectivity.
+12. Verify public HTTP access if the application is deployed.
+13. Verify application and database health if deployed.
+14. Confirm that the required EBS data volume is mounted.
+15. Confirm that the application uses the intended PostgreSQL data directory.
+16. Coordinate any database persistence verification with the responsible team members.
 
 ### Restart Operation
 
@@ -119,11 +103,9 @@ public IPv4 reassignment.
 4. Wait until the instance is Stopped.
 5. Select Start instance.
 6. Wait until the instance is Running.
-7. Verify that the instance status
-   checks pass.
+7. Verify that the instance status checks pass.
 
-The instance must not be terminated
-during this procedure.
+The instance must not be terminated during this procedure.
 
 ### After Restart
 
@@ -134,21 +116,38 @@ during this procedure.
 5. Confirm that the instance ID is unchanged.
 6. Reconnect using SSM Session Manager.
 7. Verify Docker service availability.
-8. Verify Docker Compose and Buildx.
-9. Verify authorized SSH connectivity.
-10. Verify public HTTP access if the
-    application is deployed.
-11. Verify application and database
-    health if deployed.
-12. Verify application container recovery
-    if the application was previously deployed.
-13. Notify the team if the address changes.
-14. Capture and retain verification evidence.
+8. Verify Docker Compose and Buildx availability.
+9. Confirm that the required EBS data volume is mounted before starting or modifying database containers.
+10. Verify the PostgreSQL data directory.
+11. Verify application and database container status.
+12. Verify the authorized administrator source IPv4.
+13. Verify authorized SSH TCP connectivity.
+14. Verify public HTTP access.
+15. Verify application and database health.
+16. Verify application container recovery.
+17. Verify database persistence using an approved test.
+18. Notify the team if the public address changes.
+19. Capture and retain verification evidence.
+
+The deployed application uses the following EBS mount point:
+
+`/mnt/biolab-data`
+
+The PostgreSQL data directory is:
+
+`/mnt/biolab-data/pgdata`
+
+The data volume must be mounted correctly before any manual deployment or database recovery operation.
+
+Follow the team deployment runbook if any required mount, container, or health check fails.
+
+Do not create a replacement database or modify existing data as part of routine public IP verification.
 
 ## 5. Connectivity Verification
 
-Replace PUBLIC_IP with the current
-EC2 public IPv4 address.
+Replace PUBLIC_IP with the current EC2 public IPv4 address.
+
+The following commands are intended for future verification sessions.
 
 ### Public HTTP Connectivity
 
@@ -162,36 +161,51 @@ Expected result after application deployment:
 TcpTestSucceeded : True
 ```
 
-HTTP access is permitted from all
-IPv4 addresses under the updated
-security group configuration.
+HTTP access is permitted from all IPv4 addresses under the active security group configuration.
 
-The HTTP test does not require an
-authorized SSH source IP address.
+The HTTP test does not require an authorized SSH source IP address.
 
 ### Application Response
 
-```powershell
-curl.exe -i http://PUBLIC_IP/
+Open the following URL in a web browser:
+
+```text
+http://PUBLIC_IP/
 ```
 
 Expected result:
 
-A valid application HTTP response,
-such as a successful response or an
-expected redirect to the login page.
+- The application is reachable.
+- An unauthenticated user is redirected to the login page.
+
+The login endpoint can also be verified using:
+
+```powershell
+curl.exe -s -o NUL -w "HTTP Status: %{http_code}\n" http://PUBLIC_IP/login
+```
+
+Expected result:
+
+```text
+HTTP Status: 200
+```
 
 ### Application Health
 
 ```powershell
-curl.exe -i http://PUBLIC_IP/health
+curl.exe -sS -w "\nHTTP Status: %{http_code}\n" http://PUBLIC_IP/health
 ```
 
-Expected result after deployment:
+Expected result:
 
-HTTP 200 with a healthy application
-and database response according to
-the integration contract.
+```text
+{"database":"ok","status":"ok"}
+HTTP Status: 200
+```
+
+These curl commands avoid printing response headers that may contain session cookies.
+
+Do not publish authentication tokens, session cookies, or sensitive application response data.
 
 ### Authorized SSH Connectivity
 
@@ -199,37 +213,47 @@ the integration contract.
 Test-NetConnection -ComputerName PUBLIC_IP -Port 22
 ```
 
-Expected result from the authorized
-administrator network:
+Expected result from the authorized administrator network:
 
 ```text
 TcpTestSucceeded : True
 ```
 
-SSH connectivity tests must be performed
-from an authorized public IPv4 address
-when verifying allowed SSH access.
+SSH connectivity tests must be performed from an authorized public IPv4 address when verifying allowed SSH access.
 
-The authorized client public IPv4
-address can be checked using:
+The authorized client public IPv4 address can be checked using:
 
 ```powershell
 Invoke-RestMethod -Uri "https://checkip.amazonaws.com"
 ```
 
-The client public IPv4 must match
-the authorized /32 source configured
-in the security group.
+The client public IPv4 must match the authorized /32 source configured in the security group.
+
+Personal public source IP addresses must not be published in project evidence.
+
+The TCP connectivity test does not verify SSH authentication or login.
+
+### External PostgreSQL Connectivity
+
+```powershell
+Test-NetConnection -ComputerName PUBLIC_IP -Port 5432
+```
+
+Expected result from an external network:
+
+```text
+TcpTestSucceeded : False
+```
+
+PostgreSQL must remain inaccessible through the EC2 public IPv4 address.
+
+The database port is not published to the EC2 host.
 
 ### Administrative Access
 
-AWS Systems Manager Session Manager
-can be used to verify administrative
-access independently of the public
-IPv4 address.
+AWS Systems Manager Session Manager can be used to verify administrative access independently of the public IPv4 address.
 
-SSM access does not replace the
-required SSH connectivity test.
+SSM access does not replace the required SSH connectivity test.
 
 ### Updated Network Access Policy
 
@@ -239,21 +263,15 @@ required SSH connectivity test.
 | SSH | TCP 22 | Authorized administrator IPv4 /32 | Restricted access |
 | PostgreSQL | TCP 5432 | No inbound rule | External access blocked |
 
-The updated inbound rules were
-verified in the AWS Management Console
-on December 14, 2026.
+The updated inbound rules were verified in the AWS Management Console on December 14, 2026.
 
-The updated HTTP policy does not
-change the public IPv4 management
-procedure.
+The configuration was reviewed again on December 16, 2026.
 
-Public HTTP access remains dependent
-on the application being deployed
-and available.
+The public HTTP policy does not change the public IPv4 management procedure.
 
-Only synthetic data and dedicated
-demo accounts should be used over
-unencrypted HTTP.
+Public HTTP access remains dependent on the application being deployed and available.
+
+Only synthetic data and dedicated demo accounts should be used over unencrypted HTTP.
 
 ## 6. Public IP Change Log
 
@@ -272,17 +290,16 @@ unencrypted HTTP.
 | SSM Reconnection | Successful |
 | Previously Installed Git | Preserved |
 
-The existing EC2 instance and previously
-installed Git package were preserved.
+The existing EC2 instance and previously installed Git package were preserved.
 
-This observation was not a controlled
-EC2 stop/start test.
+This observation was not a controlled EC2 stop/start test.
 
 ### Observation 2: Controlled EC2 Stop/Start
 
 | Parameter | Observed Value |
 |---|---|
 | Test Date | 2026-12-11 |
+| Responsible Bundle | Bundle 2 |
 | Operation | Manual EC2 Stop/Start |
 | Previous Public IPv4 | 100.31.152.158 |
 | New Public IPv4 | 3.91.76.67 |
@@ -301,31 +318,97 @@ EC2 stop/start test.
 | Authorized SSH Connectivity | Successful |
 | Public IP Change Test | PASS |
 
-The controlled stop/start operation
-successfully demonstrated that the
-automatically assigned public IPv4
-address can change.
+The controlled stop/start operation successfully demonstrated that the automatically assigned public IPv4 address can change.
 
-The private IPv4 address and installed
-Docker tooling were preserved.
+The private IPv4 address and installed Docker tooling were preserved.
 
-All EC2 status checks passed after
-the instance was started.
+All EC2 status checks passed after the instance was started.
 
-Both observations represent historical
-results recorded on December 11, 2026.
+The application had not yet been deployed during this test.
 
-No additional controlled stop/start
-test was performed as part of the
-December 14 HTTP rule update.
+No additional controlled stop/start test was performed as part of the December 14 HTTP rule update.
+
+### Observation 3: Post-Deployment EC2 Stop/Start
+
+The following verification was performed by Bundle 4 through team coordination on December 16, 2026.
+
+| Parameter | Observed Value |
+|---|---|
+| Test Date | 2026-12-16 |
+| Responsible Bundle | Bundle 4 |
+| Operation | Post-deployment EC2 Stop/Start |
+| Previous Public IPv4 | 54.91.154.105 |
+| New Public IPv4 | 100.27.185.42 |
+| Public IP Changed | Yes |
+| Private IPv4 | 10.0.1.59 |
+| Private IP Changed | No |
+| EBS Automatic Mount | Successful |
+| Application Container Recovery | Successful |
+| Database Container Recovery | Successful |
+| Database Marker Persistence | Successful |
+| External Health Endpoint | HTTP 200 |
+| Post-Deployment Recovery Test | PASS |
+
+The team deployment evidence confirms that the EBS volume was automatically mounted after the instance restarted.
+
+The application and database containers recovered using the configured restart policy.
+
+A database marker record was preserved across the EC2 stop/start operation.
+
+The external application health endpoint returned HTTP 200 after recovery.
+
+The detailed team evidence is available in:
+
+`evidence/ec2-run-2026-12-16.md`
+
+These results are attributed to Bundle 4 and are not presented as independently executed Bundle 2 tests.
+
+### Observation 4: Final Bundle 2 Runtime Verification
+
+| Parameter | Observed Value |
+|---|---|
+| Observation Date | 2026-12-16 |
+| Responsible Bundle | Bundle 2 |
+| Instance Name | biolab-ec2 |
+| Instance ID | i-08b83b1807e7954af |
+| Public IPv4 | 50.19.46.28 |
+| Private IPv4 | 10.0.1.59 |
+| Instance State | Running |
+| AWS Status Checks | 3/3 Passed |
+| Public Application Access | Successful |
+| Login Endpoint | HTTP 200 |
+| Health Endpoint | HTTP 200 |
+| Authorized SSH TCP Connectivity | Successful |
+| Final Network Tests | 4/4 PASS |
+
+This observation records the public IPv4 address used during final T1 and T6 network verification.
+
+It is not presented as an additional independently controlled stop/start test.
+
+### Public IPv4 History Summary
+
+| Date | Observation | Public IPv4 |
+|---|---|---|
+| 2026-12-11 | Initial EC2 address | 54.160.170.218 |
+| 2026-12-11 | Learner Lab restart | 100.31.152.158 |
+| 2026-12-11 | Bundle 2 controlled stop/start | 3.91.76.67 |
+| 2026-12-16 | Team application deployment | 54.91.154.105 |
+| 2026-12-16 | Bundle 4 post-deployment stop/start | 100.27.185.42 |
+| 2026-12-16 | Final Bundle 2 verification | 50.19.46.28 |
+
+All recorded public IPv4 addresses are historical observations.
+
+No Elastic IP was allocated.
 
 ## 7. Post-Restart Docker Verification
 
-Administrative access was restored
-using AWS SSM Session Manager.
+### Historical Bundle 2 Infrastructure Verification
 
-The following command was used to
-switch to the EC2 user:
+**Verification Date:** 2026-12-11
+
+Administrative access was restored using AWS SSM Session Manager.
+
+The following command was used to switch to the EC2 user:
 
 ```bash
 sudo -iu ec2-user
@@ -387,30 +470,40 @@ CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
 
 Status: PASS
 
-The command executed successfully
-without sudo.
+The command executed successfully without sudo.
 
-No running containers were listed
-because the application had not
-yet been deployed at the time
-of verification.
+No running containers were listed because the application had not yet been deployed at the time of verification.
 
-Docker remained available after
-the EC2 stop/start operation without
-requiring manual service startup
-or reinstallation.
+Docker remained available after the EC2 stop/start operation without requiring manual service startup or reinstallation.
 
-The results confirm infrastructure
-and Docker tooling persistence.
+These historical results confirm infrastructure and Docker tooling persistence.
 
-They do not demonstrate application
-container recovery or database
-data persistence.
+They do not independently demonstrate application container recovery or database data persistence.
 
-These checks remain pending until
-application deployment.
+### Post-Deployment Container Recovery
+
+**Verification Date:** 2026-12-16
+
+**Responsible Bundle:** Bundle 4
+
+The team post-deployment stop/start verification confirmed:
+
+- Successful automatic EBS mounting.
+- Recovery of the application container.
+- Recovery of the PostgreSQL container.
+- Healthy application and database services.
+- Database marker persistence.
+- Successful external HTTP health response.
+
+The configured container restart policy is `unless-stopped`.
+
+The post-deployment recovery results are documented in:
+
+`evidence/ec2-run-2026-12-16.md`
 
 ## 8. Post-Restart SSH Verification
+
+### Historical Bundle 2 Test
 
 **Test Date:** 2026-12-11
 
@@ -445,41 +538,77 @@ TcpTestSucceeded : True
 
 **Status:** PASS
 
-**Evidence:** ssh-after-restart.png
+**Historical Evidence Filename:** ssh-after-restart.png
 
-The authorized external client
-successfully established a TCP
-connection to port 22 using the
-new EC2 public IPv4 address.
+The authorized external client successfully established a TCP connection to port 22 using the new EC2 public IPv4 address.
 
-The SourceAddress shown in the
-PowerShell output is the client's
-local private IPv4 address.
+The SourceAddress shown in the PowerShell output is the client's local private IPv4 address.
 
-No security group changes were
-required after the EC2 public
-IPv4 address changed during the
-December 11 stop/start operation.
+No security group changes were required after the EC2 public IPv4 address changed during the December 11 stop/start operation.
 
-This test confirms SSH port
-reachability but does not verify
-SSH authentication or login.
+This test confirms SSH port reachability but does not verify SSH authentication or login.
 
-The SSH source restriction remained
-unchanged during the December 14
-HTTP inbound rule update.
+The SSH source restriction remained unchanged during the December 14 HTTP inbound rule update.
 
-The authorized SSH connectivity
-result is also documented as NET-05
-in docs/deployment/network-tests.md.
+The authorized SSH connectivity result is also documented as NET-05 in:
+
+`docs/deployment/network-tests.md`
+
+### Final Authorized SSH Verification
+
+**Test Date:** 2026-12-16
+
+**Source:** Authorized Wi-Fi network.
+
+**Destination:** 50.19.46.28
+
+**Destination Port:** TCP 22
+
+Executed command:
+
+```powershell
+Test-NetConnection -ComputerName 50.19.46.28 -Port 22
+```
+
+Actual result:
+
+```text
+TcpTestSucceeded : True
+```
+
+**Status:** PASS
+
+The authorized public source address matched the security group /32 source.
+
+An additional SSH test from an unauthorized mobile hotspot returned:
+
+```text
+TcpTestSucceeded : False
+```
+
+Public HTTP connectivity from the same mobile hotspot returned:
+
+```text
+TcpTestSucceeded : True
+```
+
+The final SSH tests confirm the intended allowed and blocked TCP connectivity behavior.
+
+These results do not establish successful SSH authentication.
+
+The final verification did not include a separate controlled stop/start operation.
+
+Final evidence:
+
+- `evidence/T6/T6-02-ssh-authorized-source-allowed.png`
+- `evidence/T6/T6-03-ssh-unauthorized-source-blocked.png`
+- `evidence/T6/T6-04-http-public-source-allowed.png`
 
 ## 9. Post-Restart Verification Summary
 
 ### Historical Infrastructure Results
 
-The following results were recorded
-during the controlled EC2 stop/start
-operation on December 11, 2026.
+The following results were recorded during the controlled EC2 stop/start operation on December 11, 2026.
 
 | Check | Expected Result | Actual Result | Status |
 |---|---|---|---|
@@ -496,131 +625,146 @@ operation on December 11, 2026.
 | Docker access without sudo | Available | Successful | PASS |
 | Authorized SSH | Allowed | TcpTestSucceeded: True | PASS |
 
-All executed infrastructure persistence
-and administrative connectivity
-checks were successful.
+All executed infrastructure persistence and administrative connectivity checks were successful.
 
-### Updated Application Validation Requirements
+### Post-Deployment Recovery Results
 
-The following checks remain pending
-under the updated network access
-policy verified on December 14, 2026.
+The following results were recorded by Bundle 4 on December 16, 2026.
 
 | Check | Expected Result | Actual Result | Status |
 |---|---|---|---|
-| Public HTTP connectivity | Allowed from external IPv4 networks | Pending | Pending |
-| Application response | Available | Pending | Pending |
-| Application health | HTTP 200 | Pending | Pending |
-| Application container recovery | Services restored | Pending | Pending |
-| Database connectivity | Available internally | Pending | Pending |
-| Database data persistence | Data preserved | Pending | Pending |
+| Public IPv4 reassignment | New address | 100.27.185.42 | PASS |
+| Private IPv4 | Unchanged | 10.0.1.59 | PASS |
+| EBS mount recovery | Automatically mounted | Successful | PASS |
+| Application container recovery | Service restored | Healthy | PASS |
+| Database container recovery | Service restored | Healthy | PASS |
+| External application health | HTTP 200 | HTTP 200 | PASS |
+| Database connectivity | Available internally | Successful | PASS |
+| Database marker persistence | Marker preserved | Preserved | PASS |
 
-Application connectivity and container
-recovery cannot be validated until
-the application is deployed.
+The team also verified that real booking records survived container recreation.
 
-Database persistence must be verified
-after the required EBS data volume
-has been configured and the database
-is running.
+The real booking recreation test is separate from the database marker persistence test performed across EC2 stop/start.
 
-The December 14 security group update
-does not constitute a new runtime
-or restart test.
+The evidence does not independently establish that the real booking records were tested across an additional EC2 stop/start operation.
+
+### Final Bundle 2 Runtime Results
+
+The following results were recorded on December 16, 2026 using public IPv4 address 50.19.46.28.
+
+| Check | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| EC2 status checks | 3/3 Passed | 3/3 Passed | PASS |
+| External browser access | Application reachable | Login page displayed | PASS |
+| Login endpoint | HTTP 200 | HTTP 200 | PASS |
+| Health endpoint | HTTP 200 | HTTP 200 | PASS |
+| Database health | OK | OK | PASS |
+| Public HTTP TCP connectivity | Allowed | True | PASS |
+| Authorized SSH TCP connectivity | Allowed | True | PASS |
+| Unauthorized SSH TCP connectivity | Blocked | False | PASS |
+| External PostgreSQL TCP connectivity | Blocked | False | PASS |
+| Student login | Successful | Successful | PASS |
+| Technician login | Successful | Successful | PASS |
+| Cross-role access | Denied | 403 Forbidden displayed | PASS |
+| Student logout | Successful | Successful | PASS |
+| Unauthenticated protected route | Redirect to login | Redirected to login | PASS |
+
+The public health endpoint returned:
+
+```json
+{"database":"ok","status":"ok"}
+```
+
+All four final network connectivity tests matched their expected results.
+
+The team integration check on December 16, 2026 completed with:
+
+- 21 passed.
+- 0 failed.
+- 0 skipped.
+
+The integration results are documented in:
+
+`evidence/integration/check-20261216-1808.txt`
+
+The final Bundle 2 runtime results establish application availability and network connectivity during the recorded session.
+
+They are separate from the controlled post-deployment stop/start results maintained by Bundle 4.
 
 ## 10. Team Communication
 
 If the public IP changes:
 
-- Share the updated IP through the
-  approved team communication channel.
+- Share the updated IP through the approved team communication channel.
 - Update application access URLs.
 - Update current deployment references.
-- Preserve historical IP addresses
-  in previously executed test records.
-- Confirm that authorized team members
-  can reconnect.
+- Preserve historical IP addresses in previously executed test records.
+- Confirm that authorized team members can reconnect.
 - Review authorized source IP restrictions.
-- Confirm public application access
-  if the application is deployed.
+- Confirm the required EBS mount.
+- Confirm application and database container health.
+- Confirm public application access.
 - Never share private SSH keys or credentials.
 
-The last recorded public IPv4
-address is:
+The last recorded public IPv4 address is:
 
-3.91.76.67
+`50.19.46.28`
 
-Observation date: December 11, 2026.
+Observation date: December 16, 2026.
 
-This address is an observation,
-not a permanent endpoint.
+This address is an observation, not a permanent endpoint.
 
-Always verify the current address in
-the AWS EC2 Console before connecting.
+Always verify the current address in the AWS EC2 Console before connecting.
 
-The application access URL after
-deployment will follow this format:
+The application access URL follows this format:
 
 ```text
 http://PUBLIC_IP/
 ```
 
-The public HTTP rule allows external
-IPv4 clients to access the application
-when it is running.
+The public HTTP rule allows external IPv4 clients to access the application when it is running.
 
-Application authentication and
-role-based authorization remain
-responsible for protecting restricted
-application functionality.
+Application authentication and role-based authorization remain responsible for protecting restricted application functionality.
+
+The instance was stopped and the Learner Lab session was ended following final Bundle 2 verification.
+
+The team must obtain the current public IPv4 address before the next approved demonstration.
 
 ## 11. Design Decision
 
-An automatically assigned public IPv4
-address is used for the initial academic
-deployment.
+An automatically assigned public IPv4 address is used for the academic deployment.
 
-This avoids introducing an additional
-Elastic IP resource.
+This avoids introducing an additional Elastic IP resource.
 
-The controlled stop/start test
-demonstrated the operational limitation
-of using a dynamic public IPv4 address.
+The controlled stop/start tests demonstrated the operational limitation of using a dynamic public IPv4 address.
 
-An Elastic IP may be considered if a
-stable public address is required,
-subject to AWS Academy permissions,
-cost, and team approval.
+An Elastic IP may be considered if a stable public address is required, subject to AWS Academy permissions, cost considerations, instructor approval, and team coordination.
 
-No Elastic IP was allocated during
-this task.
+No Elastic IP was allocated during this task.
 
-Automatically assigned public IPv4
-addresses may also incur AWS charges
-depending on the applicable pricing
-and lab environment.
+Automatically assigned public IPv4 addresses may also incur AWS charges depending on the applicable pricing and lab environment.
 
-The use of a dynamic public IPv4
-address requires the team to verify
-the current application endpoint
-after stop/start operations.
+The use of a dynamic public IPv4 address requires the team to verify the current application endpoint after stop/start operations.
 
-The updated public HTTP access policy
-does not eliminate this requirement.
+The public HTTP access policy does not eliminate this requirement.
+
+The existing dynamic IPv4 configuration satisfies the completed core public IP verification requirements.
+
+No additional networking infrastructure is required for this task.
 
 ## 12. Evidence Collection
 
 ### Learner Lab Restart Evidence
 
-- EC2 instance details before the
-  Learner Lab session expired.
-- EC2 instance details after the
-  new Learner Lab session started.
+The initial verification included:
+
+- EC2 instance details before the Learner Lab session expired.
+- EC2 instance details after the new Learner Lab session started.
 - Previous and new public IPv4 addresses.
 - Successful SSM reconnection.
 - Git version verification.
 
-### Controlled Stop/Start Evidence
+### Historical Controlled Stop/Start Evidence
 
 | Evidence File | Description |
 |---|---|
@@ -630,7 +774,7 @@ does not eliminate this requirement.
 | ec2-post-restart-verification.png | Docker service, Compose, Buildx and docker ps verification |
 | ssh-after-restart.png | Successful authorized SSH TCP connectivity using the new public IPv4 |
 
-### Additional Verified Results
+Additional historical verified results:
 
 - EC2 status checks: 3/3 Passed.
 - Private IPv4 address preserved.
@@ -638,145 +782,155 @@ does not eliminate this requirement.
 - SSM administrative access restored.
 - Docker tooling preserved.
 - Authorized SSH TCP connectivity restored.
-- No security group changes required
-  during the December 11 stop/start test.
+- No security group changes required during the December 11 stop/start test.
 
-### Updated Security Group Evidence
+### Historical Security Group Evidence
 
 | Evidence File | Description |
 |---|---|
 | security-group-inbound-updated.png | Public HTTP and restricted SSH configuration verified on 2026-12-14 |
 
-The updated security group screenshot
-documents a subsequent configuration
-change and is separate from the
-December 11 stop/start evidence.
+The updated security group screenshot documents a subsequent configuration change and is separate from the December 11 stop/start evidence.
 
-The screenshots should be retained
-with the project evidence.
+Historical screenshot filenames are retained for traceability. Their repository locations are not asserted here.
 
-Screenshot filenames, file extensions,
-and storage locations should be
-confirmed before final submission.
+### Post-Deployment Recovery Evidence
 
-Account identifiers, personal IP
-addresses, and personal information
-should be redacted before publishing
-evidence.
+| Evidence File | Description |
+|---|---|
+| `evidence/ec2-run-2026-12-16.md` | Team deployment, EC2 stop/start, EBS mounting, container recovery and database persistence evidence |
+| `evidence/integration/check-20261216-1808.txt` | Team integration verification with 21 successful checks |
 
-No credentials, passwords, private
-keys, or session tokens should be
-included in the evidence.
+### Final Bundle 2 Evidence
 
-### Pending Application Evidence
+| Evidence File | Description |
+|---|---|
+| `evidence/T1/T1-01-ec2-running-status.png` | EC2 running state and status checks |
+| `evidence/T1/T1-02-ec2-instance-configuration.png` | Final recorded public IPv4 and instance configuration |
+| `evidence/T1/T1-03-security-group-inbound.png` | Public HTTP and restricted SSH rules |
+| `evidence/T1/T1-08-ec2-public-web-access.png` | Public application browser access |
+| `evidence/T1/T1-09-login-http-200.png` | Login endpoint HTTP 200 |
+| `evidence/T1/T1-10-ec2-health-check.png` | Application and database health |
+| `evidence/T6/T6-01-postgresql-external-blocked.png` | External PostgreSQL connection blocked |
+| `evidence/T6/T6-02-ssh-authorized-source-allowed.png` | Authorized SSH TCP connectivity |
+| `evidence/T6/T6-03-ssh-unauthorized-source-blocked.png` | Unauthorized SSH connection blocked |
+| `evidence/T6/T6-04-http-public-source-allowed.png` | Public HTTP connectivity from mobile hotspot |
 
-- Public HTTP connectivity after deployment.
-- Valid application HTTP response.
-- Application health endpoint response.
-- Application availability after restart.
-- Application container recovery
-  after restart.
-- Internal database connectivity
-  after restart.
-- Database data persistence after
-  the required storage configuration
-  and application deployment.
+Additional authentication and role-based access evidence is prepared under `evidence/T1/`.
 
-The pending application checks require
-a separate post-deployment validation.
+### Evidence Publication Status
+
+The final T1 and T6 network screenshots have been prepared under their corresponding evidence directories.
+
+Account identifiers, personal public source IP addresses, and personal information must be redacted before publication.
+
+No credentials, passwords, private keys, session cookies, or authentication tokens should be included in the evidence.
+
+Final evidence privacy review and repository commit remain pending.
+
+The overall T6 status also depends on the corresponding IAM permission evidence maintained by Bundle 3.
+
+Formal test statuses are maintained in:
+
+`docs/testing/test-sheet.md`
 
 ## 13. Integration References
 
-- docs/deployment/ec2-configuration.md
-- docs/deployment/networking.md
-- docs/deployment/security-groups.md
-- docs/deployment/network-tests.md
-- docs/integration/contracts.md
-- docs/integration/integration-review.md
-- scripts/bootstrap_ec2.sh
-- scripts/deploy.sh
-- scripts/integration_check.sh
-- compose.yaml
+- `docs/deployment/ec2-configuration.md`
+- `docs/deployment/networking.md`
+- `docs/deployment/security-groups.md`
+- `docs/deployment/network-tests.md`
+- `docs/deployment/ec2-session-runbook.md`
+- `docs/integration/contracts.md`
+- `docs/integration/integration-review.md`
+- `docs/testing/test-sheet.md`
+- `scripts/bootstrap_ec2.sh`
+- `scripts/deploy.sh`
+- `scripts/integration_check.sh`
+- `compose.yaml`
+- `evidence/ec2-run-2026-12-16.md`
+- `evidence/integration/check-20261216-1808.txt`
 
-The public IPv4 management procedure
-supports the team integration contract.
+The public IPv4 management procedure supports the team integration contract.
 
-The current network access policy
-allows public HTTP on TCP port 80
-and restricts SSH on TCP port 22
-to an authorized administrator
-IPv4 address.
+The active network access policy allows public HTTP on TCP port 80 and restricts SSH on TCP port 22 to an authorized administrator IPv4 address.
 
 No inbound PostgreSQL rule is configured.
 
-The previous HTTP source discrepancy
-was resolved on December 14, 2026.
+PostgreSQL is not published to the EC2 host.
+
+The previous HTTP source discrepancy was resolved on December 14, 2026.
+
+Final network connectivity verification on December 16, 2026 confirmed the intended allowed and blocked connections.
 
 ## 14. Current Status
 
-The controlled EC2 stop/start test
-was successfully executed on
-December 11, 2026.
+The initial controlled EC2 stop/start test was successfully executed by Bundle 2 on December 11, 2026.
 
-The public IPv4 address changed
-from 100.31.152.158 to 3.91.76.67.
+The public IPv4 address changed from 100.31.152.158 to 3.91.76.67.
 
-The private IPv4 address remained
-unchanged.
+The private IPv4 address and EC2 instance identity remained unchanged.
 
-The EC2 instance identity remained
-unchanged.
+All EC2 status checks passed successfully.
 
-All EC2 status checks passed
-successfully.
+Administrative access was successfully restored using SSM Session Manager.
 
-Administrative access was successfully
-restored using SSM Session Manager.
+Docker Engine, Docker Compose and Docker Buildx remained available after the stop/start operation.
 
-Docker Engine, Docker Compose and
-Docker Buildx remained available
-after the stop/start operation.
+Authorized SSH TCP connectivity was successfully verified using the new public IPv4 address.
 
-Authorized SSH TCP connectivity
-was successfully verified using
-the new public IPv4 address.
+No security group changes or Docker reinstallation were required during the controlled stop/start operation.
 
-No security group changes or Docker
-reinstallation were required during
-the controlled stop/start operation.
+On December 14, 2026, the HTTP inbound rule was updated to allow public IPv4 access from 0.0.0.0/0.
 
-On December 14, 2026, the HTTP
-inbound rule was updated to allow
-public IPv4 access from 0.0.0.0/0.
-
-SSH access remains restricted to
-an authorized administrator IPv4 /32.
+SSH access remains restricted to an authorized administrator IPv4 /32.
 
 No inbound PostgreSQL rule is configured.
 
-The updated security group configuration
-aligns with the team integration contract.
+The application was successfully deployed through team coordination on December 16, 2026.
 
-The team GitHub repository is now
-available and was successfully cloned
-to the local development computer.
+Bundle 4 performed a post-deployment EC2 stop/start verification on December 16, 2026.
 
-The current EC2 public IPv4 and
-instance state must be confirmed
-before further runtime testing.
+The public IPv4 address changed from 54.91.154.105 to 100.27.185.42.
 
-The core public IP change and
-infrastructure persistence objectives
-of Task 2.6 have been achieved.
+The team verified EBS automatic mounting, application and database container recovery, database marker persistence, and external HTTP health availability.
 
-Task 2.6 infrastructure validation
-is complete.
+Final Bundle 2 runtime verification was performed on December 16, 2026 using public IPv4 address 50.19.46.28.
 
-Application deployment remains pending
-until the required Bundle 3 storage
-configuration is completed.
+The final verification confirmed:
 
-Public HTTP connectivity, application
-container recovery, and database
-persistence validation remain pending
-application deployment.
+- EC2 running state and 3/3 status checks.
+- Public application access.
+- Successful login and health endpoint responses.
+- Authorized SSH TCP connectivity.
+- Unauthorized SSH blocking.
+- External PostgreSQL blocking after database deployment.
+- Public HTTP connectivity from an independent external network.
+- Successful application authentication and role-based access restrictions.
+
+All four final network connectivity tests matched the expected results.
+
+### Related Bundle 2 Task Status
+
+| Task | Status |
+|---|---|
+| 2.5 - Network Connectivity Verification | Complete - 4/4 successful |
+| 2.6 - Public IPv4 and Stop/Start Verification | Complete |
+| 2.7 - Application Login Verification | Complete |
+| 2.9 - T1 and T6 Network Evidence | Verification complete; evidence review and commit pending |
+
+Task 2.6 infrastructure persistence and public IPv4 reassignment objectives have been achieved.
+
+Post-deployment application recovery is supported by the corresponding Bundle 4 evidence.
+
+No separate reboot test was performed.
+
+No Elastic IP was allocated.
+
+The final recorded public IPv4 address must not be assumed to remain valid after stop/start.
+
+The EC2 instance was stopped and the Learner Lab session was ended following final verification.
+
+Before the next demonstration, the current instance state, public IPv4 address, authorized SSH source, EBS mount, container status and application health must be confirmed.
+
+No additional infrastructure changes are required for the completed core Task 2.6 verification.
