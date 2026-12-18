@@ -232,6 +232,32 @@ To stand up the entire project (web app, PostgreSQL on EBS, S3 SOP storage, and 
    ```
    Open `http://<ec2-public-ip>/` in your browser, sign in, confirm **Book equipment**, **My bookings**, **SOPs**, and **Assistant** (when the bonus profile is running).
 
+## AWS CLI automation (Bundle 5)
+
+The reusable `scripts/aws_ops.sh` script uses the active AWS identity
+(instance profile / Learner Lab session). It does not store AWS credentials.
+
+Run from the repository root on an authorized AWS shell:
+
+```bash
+chmod +x scripts/aws_ops.sh
+./scripts/aws_ops.sh --help
+./scripts/aws_ops.sh status
+./scripts/aws_ops.sh s3-check
+./scripts/aws_ops.sh snapshot --dry-run
+./scripts/aws_ops.sh cleanup-check
+```
+
+To create a real EBS snapshot, run
+`./scripts/aws_ops.sh snapshot --name <snapshot-name>` only when a backup
+is required and the operator has confirmed the target volume.
+
+`cleanup-check` is read-only: it inventories tagged resources and prints
+the teardown order. It does not delete AWS resources. Review the
+[Teardown and cleanup](#teardown-and-cleanup) checklist before manually
+removing resources. Never commit AWS credentials, session tokens, `.env`,
+or private keys.
+
 ## Testing
 
 **Automated tests** (129 tests: booking rules, concurrency, SOP gate, pages, login, health, S3 storage, API, CLI, config, hygiene, AWS CLI automation, and bonus MCP/agent contracts) need a PostgreSQL:

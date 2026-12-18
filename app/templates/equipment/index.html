@@ -1,0 +1,165 @@
+
+{% extends "base.html" %}
+
+{% block title %}Equipment Management{% endblock %}
+
+{% block content %}
+
+<div class="page equipment-page">
+
+    <section class="page-head">
+        <h1>Equipment Management</h1>
+        <p class="lede">Manage laboratory equipment and availability.</p>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Add New Equipment</h2>
+        </div>
+
+        <form method="POST" action="{{ url_for('equipment.add') }}">
+            {{ csrf_field() }}
+
+            <div class="form-grid">
+                <label>
+                    Equipment Name
+                    <input type="text" name="name" required>
+                </label>
+
+                <label>
+                    Category
+                    <input type="text" name="category" required>
+                </label>
+
+                <label>
+                    Location
+                    <input type="text" name="location" required>
+                </label>
+
+                <label>
+                    Maximum Booking (minutes)
+                    <input type="number" name="max_booking_minutes"
+                           value="240" min="15" max="720" required>
+                </label>
+
+                <label class="full-width">
+                    Description
+                    <textarea name="description" rows="3"></textarea>
+                </label>
+            </div>
+
+            <button class="button primary" type="submit">
+                Add Equipment
+            </button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Laboratory Equipment</h2>
+        </div>
+
+        {% if devices %}
+        <div class="table-wrap">
+            <table class="data equipment-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Max Booking</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for device in devices %}
+                    <tr>
+                        <td>
+                            <strong>{{ device.name }}</strong>
+                            <small class="muted">
+                                {{ device.description or "No description" }}
+                            </small>
+                        </td>
+
+                        <td>{{ device.category }}</td>
+                        <td>{{ device.location }}</td>
+                        <td class="nowrap">{{ device.max_booking_minutes }} min</td>
+
+                        <td>
+                            {% if device.is_active %}
+                                <span class="badge badge-ok">Active</span>
+                            {% else %}
+                                <span class="badge badge-muted">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="equipment-actions">
+                            <details>
+                                <summary>Edit</summary>
+
+                                <form method="POST"
+                                      action="{{ url_for('equipment.edit', equipment_id=device.id) }}">
+                                    {{ csrf_field() }}
+
+                                    <label>
+                                        Name
+                                        <input name="name" value="{{ device.name }}" required>
+                                    </label>
+
+                                    <label>
+                                        Category
+                                        <input name="category" value="{{ device.category }}" required>
+                                    </label>
+
+                                    <label>
+                                        Location
+                                        <input name="location" value="{{ device.location }}" required>
+                                    </label>
+
+                                    <label>
+                                        Description
+                                        <textarea name="description">{{ device.description or "" }}</textarea>
+                                    </label>
+
+                                    <label>
+                                        Maximum Booking (minutes)
+                                        <input type="number" name="max_booking_minutes"
+                                               value="{{ device.max_booking_minutes }}"
+                                               min="15" max="720" required>
+                                    </label>
+
+                                    <button class="button primary" type="submit">
+                                        Save Changes
+                                    </button>
+                                </form>
+                            </details>
+
+                            <form method="POST"
+                                  action="{{ url_for('equipment.toggle', equipment_id=device.id) }}">
+                                {{ csrf_field() }}
+
+                                <button class="button danger-ghost" type="submit">
+                                    {% if device.is_active %}
+                                        Deactivate
+                                    {% else %}
+                                        Activate
+                                    {% endif %}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% else %}
+            <p class="empty">No equipment found. Add your first laboratory device above.</p>
+        {% endif %}
+    </section>
+
+</div>
+
+{% endblock %}
