@@ -260,7 +260,7 @@ or private keys.
 
 ## Testing
 
-**Automated tests** (129 tests: booking rules, concurrency, SOP gate, pages, login, health, S3 storage, API, CLI, config, hygiene, AWS CLI automation, and bonus MCP/agent contracts) need a PostgreSQL:
+**Automated tests** (143 tests: booking rules, concurrency, SOP gate, equipment management, pages, login, health, S3 storage, API, CLI, config, hygiene, AWS CLI automation, and bonus MCP/agent contracts) need a PostgreSQL:
 
 ```bash
 docker run -d --name biolab-pg -e POSTGRES_USER=biolab -e POSTGRES_PASSWORD=biolab-local \
