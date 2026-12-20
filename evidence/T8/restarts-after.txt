@@ -1,1 +1,5 @@
+# Test T8a — App crash & automatic restart (after simulated crash)
+# Instance: biolab-ec2 (i-08b83b1807e7954af) | Date: 2026-12-16 UTC | Run log: evidence/ec2-run-2026-12-16.md
+# Command: docker inspect --format '{{.RestartCount}}' biolab-portal-app-1
+# Raw output (RestartCount after killing PID 1; incremented 0 -> 1 via restart: unless-stopped, see after-crash.txt):
 1
