@@ -1,7 +1,8 @@
 # BioLab Portal — Live Demo Script (Task 6.4)
 
 Owner: Bundle 6 — Testing & Documentation (Ammar Mahmoud, 23102389)  
-Target duration: **12–15 minutes** · Speakers: **all 6 team members**
+Target duration: **12–15 minutes** · Speakers: **all 6 team members**  
+Full copy-paste commands for every segment (Core + Bonus + Q&A): [`docs/testing/live-demo-guide.md`](live-demo-guide.md)
 
 > **Critical reminder (finding F0-7):** Presigned S3 URLs signed with AWS Academy Learner Lab credentials expire when the lab session ends. **Generate and open the SOP presigned link live during the demo**—never reuse a link copied before the session.
 
@@ -29,7 +30,7 @@ Target duration: **12–15 minutes** · Speakers: **all 6 team members**
 | 04:30–07:00 | 2.5 min | **Eyad Ahmed** (Bundle 3) | IAM least privilege, EBS & S3 versioning | Show `LabInstanceProfile` IAM matrix + `aws organizations list-accounts` (`AccessDeniedException`) evidence. Show `findmnt /mnt/biolab-data` and `/etc/fstab` UUID mount (T5). Show private S3 bucket (`biolab-sop-documents-23102371`, Block Public Access on, versioning on, two versions) and **generate/open a live presigned SOP PDF URL** (T4, F0-7). |
 | 07:00–09:30 | 2.5 min | **Rietal Kamal** (Bundle 4) | Multi-container Docker stack, persistence & failure drill | Run `docker compose ps` (both healthy, `db` has no host port — T2). Explain multi-stage slim non-root Dockerfile + D3 size measurement (1,699 MB → 271 MB). Demo or walk through T3 persistence (`--force-recreate` / EBS stop-start), T8 DB stop → `/health` 503 → logs → `start db` → 200 recovery, and the live Bonus AI Agent / MCP assistant (`evidence/bonus-ec2-2026-12-17.md`) if requested. |
 | 09:30–11:30 | 2 min | **Kenzy Ahmed** (Bundle 5) | Live app walk-through, AWS CLI automation & cost | Walk through student SOP acknowledgement → booking → overlap rejection (409) → technician schedule view. Run `scripts/aws_ops.sh status` and `scripts/aws_ops.sh s3-check` (T7) and highlight the monthly cost estimate (~$3.21/mo lab usage, $32.85/mo saved with no NAT Gateway) and teardown order. |
-| 11:30–14:00 | 2.5 min | **Ammar Mahmoud** (Bundle 6) | Automated CI/CD, T1–T8 verification & clean redeploy | Show GitHub Actions CI run (`pytest` on PostgreSQL 16, 129 tests, ~97% coverage, secret/Compose hygiene, Docker builds, SonarCloud) and the 21/21 `scripts/integration_check.sh` EC2 run. Walk through `docs/testing/test-sheet.md` (T1–T8 summary) and `evidence/`, summarize clean-redeploy verification (6.9), and open for instructor Q&A. |
+| 11:30–14:00 | 2.5 min | **Ammar Mahmoud** (Bundle 6) | Automated CI/CD, T1–T8 verification & clean redeploy | Show GitHub Actions CI run (`pytest` on PostgreSQL 16, 143 tests, 92% coverage, secret/Compose hygiene, Docker builds, SonarCloud) and the 21/21 `scripts/integration_check.sh` EC2 run. Walk through `docs/testing/test-sheet.md` (T1–T8 summary) and `evidence/`, summarize clean-redeploy verification (6.9), and open for instructor Q&A. |
 
 ---
 
